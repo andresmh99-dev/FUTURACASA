@@ -23,7 +23,7 @@ from mathutils import Vector, Matrix
 # ---------------------------------------------------------------------------
 # 1. CIELO FÍSICO CON NUBES LUMINOSAS + COMPOSITOR BLOOM
 # ---------------------------------------------------------------------------
-def setup_photoreal_world_sky(sun_elev_deg=24.0, sun_rot_deg=228.0, sky_strength=0.28):
+def setup_photoreal_world_sky(sun_elev_deg=22.0, sun_rot_deg=228.0, sky_strength=0.30):
     world = bpy.data.worlds.new("Sky_Morelia_ArchViz")
     bpy.context.scene.world = world
     nt = world.node_tree
@@ -36,29 +36,29 @@ def setup_photoreal_world_sky(sun_elev_deg=24.0, sun_rot_deg=228.0, sky_strength
     sky = nt.nodes.new("ShaderNodeTexSky")
     sky.sky_type = "MULTIPLE_SCATTERING"
     sky.sun_disc = True
-    sky.sun_size = math.radians(1.0)
-    sky.sun_intensity = 1.35
+    sky.sun_size = math.radians(0.85)
+    sky.sun_intensity = 1.25
     sky.sun_elevation = math.radians(sun_elev_deg)
     sky.sun_rotation = math.radians(sun_rot_deg)
     sky.altitude = 1920.0
     if hasattr(sky, "air_density"):
-        sky.air_density = 1.15
+        sky.air_density = 1.18
     if hasattr(sky, "aerosol_density"):
-        sky.aerosol_density = 1.35
+        sky.aerosol_density = 1.55
 
-    # Proyección en perspectiva de capa de nubes suaves (cúmulos blancos en cielo azul)
+    # Proyección en perspectiva de nubes multi-escala (cumulus suaves + cirrus)
     tc = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
 
     add_z = nt.nodes.new("ShaderNodeMath")
     add_z.operation = "ADD"
-    add_z.inputs[1].default_value = 0.14
+    add_z.inputs[1].default_value = 0.16
     nt.links.new(sep.outputs["Z"], add_z.inputs[0])
 
     max_z = nt.nodes.new("ShaderNodeMath")
     max_z.operation = "MAXIMUM"
-    max_z.inputs[1].default_value = 0.06
+    max_z.inputs[1].default_value = 0.08
     nt.links.new(add_z.outputs["Value"], max_z.inputs[0])
 
     div_x = nt.nodes.new("ShaderNodeMath")
@@ -76,23 +76,42 @@ def setup_photoreal_world_sky(sun_elev_deg=24.0, sun_rot_deg=228.0, sky_strength
     nt.links.new(div_y.outputs["Value"], comb.inputs["Y"])
 
     n_big = nt.nodes.new("ShaderNodeTexNoise")
-    n_big.inputs["Scale"].default_value = 0.34
-    n_big.inputs["Detail"].default_value = 12.0
-    n_big.inputs["Roughness"].default_value = 0.58
-    n_big.inputs["Distortion"].default_value = 0.45
+    n_big.inputs["Scale"].default_value = 0.55
+    n_big.inputs["Detail"].default_value = 10.0
+    n_big.inputs["Roughness"].default_value = 0.62
+    n_big.inputs["Distortion"].default_value = 0.35
     nt.links.new(comb.outputs["Vector"], n_big.inputs["Vector"])
 
+    n_fine = nt.nodes.new("ShaderNodeTexNoise")
+    n_fine.inputs["Scale"].default_value = 1.65
+    n_fine.inputs["Detail"].default_value = 8.0
+    n_fine.inputs["Roughness"].default_value = 0.55
+    nt.links.new(comb.outputs["Vector"], n_fine.inputs["Vector"])
+
+    mix_n = nt.nodes.new("ShaderNodeMath")
+    mix_n.operation = "MULTIPLY_ADD"
+    mix_n.inputs[1].default_value = 0.72
+    nt.links.new(n_big.outputs["Fac"], mix_n.inputs[0])
+
+    mul_fine = nt.nodes.new("ShaderNodeMath")
+    mul_fine.operation = "MULTIPLY"
+    mul_fine.inputs[1].default_value = 0.28
+    nt.links.new(n_fine.outputs["Fac"], mul_fine.inputs[0])
+    nt.links.new(mul_fine.outputs["Value"], mix_n.inputs[2])
+
     ramp_cloud = nt.nodes.new("ShaderNodeValToRGB")
-    ramp_cloud.color_ramp.elements[0].position = 0.47
+    ramp_cloud.color_ramp.interpolation = "EASE"
+    ramp_cloud.color_ramp.elements[0].position = 0.52
     ramp_cloud.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
-    ramp_cloud.color_ramp.elements[1].position = 0.72
-    ramp_cloud.color_ramp.elements[1].color = (0.90, 0.90, 0.90, 1.0)
-    nt.links.new(n_big.outputs["Fac"], ramp_cloud.inputs["Fac"])
+    ramp_cloud.color_ramp.elements[1].position = 0.79
+    ramp_cloud.color_ramp.elements[1].color = (0.68, 0.68, 0.68, 1.0)
+    nt.links.new(mix_n.outputs["Value"], ramp_cloud.inputs["Fac"])
 
     ramp_h = nt.nodes.new("ShaderNodeValToRGB")
-    ramp_h.color_ramp.elements[0].position = 0.02
+    ramp_h.color_ramp.interpolation = "EASE"
+    ramp_h.color_ramp.elements[0].position = 0.01
     ramp_h.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
-    ramp_h.color_ramp.elements[1].position = 0.18
+    ramp_h.color_ramp.elements[1].position = 0.22
     ramp_h.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
     nt.links.new(sep.outputs["Z"], ramp_h.inputs["Fac"])
 
@@ -110,7 +129,7 @@ def setup_photoreal_world_sky(sun_elev_deg=24.0, sun_rot_deg=228.0, sky_strength
 
     mix_sky = nt.nodes.new("ShaderNodeMix")
     mix_sky.data_type = "RGBA"
-    mix_sky.inputs[7].default_value = (24.0, 24.4, 25.2, 1.0)
+    mix_sky.inputs[7].default_value = (13.5, 14.0, 15.2, 1.0)
     nt.links.new(cam_mask.outputs["Value"], mix_sky.inputs[0])
     nt.links.new(sky.outputs["Color"], mix_sky.inputs[6])
 
@@ -119,30 +138,58 @@ def setup_photoreal_world_sky(sun_elev_deg=24.0, sun_rot_deg=228.0, sky_strength
 
 
 def setup_compositor_bloom():
-    """Añade un sutil resplandor fotográfico (Fog Glow) a los LEDs cálidos y brillos solares."""
+    """Añade un sutil resplandor fotográfico (Fog Glow) compatible con Blender 4.x/5.x."""
     scene = bpy.context.scene
     try:
-        scene.use_nodes = True
-        nt = getattr(scene, "node_tree", None)
+        if hasattr(scene, "compositing_node_group") and scene.compositing_node_group is None:
+            ng = bpy.data.node_groups.new("Compositor_ArchViz", "CompositorNodeTree")
+            scene.compositing_node_group = ng
+            nt = ng
+        else:
+            scene.use_nodes = True
+            nt = getattr(scene, "node_tree", None) or getattr(scene, "compositing_node_group", None)
         if nt is None:
             return
         nt.nodes.clear()
         rl = nt.nodes.new("CompositorNodeRLayers")
         glare = nt.nodes.new("CompositorNodeGlare")
-        glare.glare_type = "FOG_GLOW"
-        if hasattr(glare, "quality"):
-            glare.quality = "HIGH"
-        if hasattr(glare, "threshold"):
-            glare.threshold = 3.2
-        if hasattr(glare, "mix"):
-            glare.mix = -0.84
-        if hasattr(glare, "size"):
-            glare.size = 7
-        comp = nt.nodes.new("CompositorNodeComposite")
+        if hasattr(glare, "glare_type"):
+            glare.glare_type = "FOG_GLOW"
+            if hasattr(glare, "quality"):
+                glare.quality = "HIGH"
+            if hasattr(glare, "threshold"):
+                glare.threshold = 3.6
+            if hasattr(glare, "mix"):
+                glare.mix = -0.88
+            if hasattr(glare, "size"):
+                glare.size = 7
+        else:
+            # Blender 5.x socket-based Glare node
+            for sock_name, val in [
+                ("Type", "Fog Glow"),
+                ("Quality", "High"),
+                ("Threshold", 3.6),
+                ("Mix", -0.88),
+                ("Size", 0.65),
+                ("Strength", 0.14),
+            ]:
+                if sock_name in glare.inputs:
+                    try:
+                        glare.inputs[sock_name].default_value = val
+                    except Exception:
+                        pass
+        if hasattr(scene, "compositing_node_group") and nt == scene.compositing_node_group:
+            # Blender 5.x compositor group output
+            if hasattr(nt, "interface"):
+                nt.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+            comp = nt.nodes.new("NodeGroupOutput")
+        else:
+            comp = nt.nodes.new("CompositorNodeComposite")
         nt.links.new(rl.outputs["Image"], glare.inputs["Image"])
         nt.links.new(glare.outputs["Image"], comp.inputs["Image"])
-    except Exception:
-        pass
+        print("[Compositor] Fog Glow bloom activado")
+    except Exception as exc:
+        print(f"[Compositor] Omitido: {exc}")
 
 
 # ---------------------------------------------------------------------------
@@ -151,7 +198,8 @@ def setup_compositor_bloom():
 def make_pbr_mat(name, color, roughness=0.7, metallic=0.0, bump_scale=0.0, bump_strength=0.0,
                  emission=None, emission_strength=0.0, transmission=0.0, ior=1.45,
                  color2=None, color_noise_scale=6.0, coat_weight=0.0, coat_roughness=0.1,
-                 sheen_weight=0.0, sheen_roughness=0.5, thin_wall=False):
+                 sheen_weight=0.0, sheen_roughness=0.5, thin_wall=False,
+                 roughness_noise_scale=0.0, roughness_var=0.0):
     mat = bpy.data.materials.new(name)
     nt = mat.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
@@ -189,6 +237,20 @@ def make_pbr_mat(name, color, roughness=0.7, metallic=0.0, bump_scale=0.0, bump_
     else:
         bsdf.inputs["Base Color"].default_value = (*color, 1.0)
 
+    if roughness_noise_scale > 0 and roughness_var > 0:
+        rnoise = nt.nodes.new("ShaderNodeTexNoise")
+        rnoise.inputs["Scale"].default_value = roughness_noise_scale
+        rnoise.inputs["Detail"].default_value = 8.0
+        rnoise.inputs["Roughness"].default_value = 0.6
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["From Min"].default_value = 0.25
+        mr.inputs["From Max"].default_value = 0.75
+        mr.inputs["To Min"].default_value = max(0.02, roughness - roughness_var)
+        mr.inputs["To Max"].default_value = min(0.99, roughness + roughness_var)
+        nt.links.new(tc.outputs["Object"], rnoise.inputs["Vector"])
+        nt.links.new(rnoise.outputs["Fac"], mr.inputs["Value"])
+        nt.links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
+
     if bump_scale > 0 and bump_strength > 0:
         noise = nt.nodes.new("ShaderNodeTexNoise")
         noise.inputs["Scale"].default_value = bump_scale
@@ -196,6 +258,7 @@ def make_pbr_mat(name, color, roughness=0.7, metallic=0.0, bump_scale=0.0, bump_
         noise.inputs["Roughness"].default_value = 0.68
         bump = nt.nodes.new("ShaderNodeBump")
         bump.inputs["Strength"].default_value = bump_strength
+        bump.inputs["Distance"].default_value = 0.006
         nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
         nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
         nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -280,7 +343,7 @@ def make_translucent_leaf_mat(name, col_a, col_b, trans_col, trans_mix=0.32):
     return mat
 
 
-def make_speckled_gravel_mat(name, base_dark, base_light, roughness_min=0.30, roughness_max=0.68, scale=28.0, bump_str=0.45):
+def make_speckled_gravel_mat(name, base_dark, base_light, roughness_min=0.30, roughness_max=0.68, scale=28.0, bump_str=0.45, bump_dist=0.0045):
     """Grava fina multi-escala que muestra textura granular nítida y brillo solar rasante (Renders 1, 2, 4, 5)."""
     mat = bpy.data.materials.new(name)
     nt = mat.node_tree
@@ -337,7 +400,7 @@ def make_speckled_gravel_mat(name, base_dark, base_light, roughness_min=0.30, ro
 
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = bump_str
-    bump.inputs["Distance"].default_value = 0.015
+    bump.inputs["Distance"].default_value = bump_dist
     nt.links.new(mix_v.outputs["Value"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
@@ -363,14 +426,14 @@ def make_calacatta_marble_mat(name):
     wave.inputs["Detail Scale"].default_value = 2.2
 
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.05
-    ramp.color_ramp.elements[0].color = (0.28, 0.25, 0.22, 1.0)
-    e1 = ramp.color_ramp.elements.new(0.18)
-    e1.color = (0.56, 0.50, 0.43, 1.0)
-    e2 = ramp.color_ramp.elements.new(0.32)
-    e2.color = (0.82, 0.79, 0.75, 1.0)
-    ramp.color_ramp.elements[3].position = 0.48
-    ramp.color_ramp.elements[3].color = (0.95, 0.94, 0.91, 1.0)
+    ramp.color_ramp.elements[0].position = 0.04
+    ramp.color_ramp.elements[0].color = (0.26, 0.24, 0.22, 1.0)
+    e1 = ramp.color_ramp.elements.new(0.14)
+    e1.color = (0.62, 0.56, 0.48, 1.0)
+    e2 = ramp.color_ramp.elements.new(0.28)
+    e2.color = (0.88, 0.86, 0.84, 1.0)
+    ramp.color_ramp.elements[3].position = 0.44
+    ramp.color_ramp.elements[3].color = (0.96, 0.955, 0.94, 1.0)
 
     nt.links.new(tc.outputs["Object"], wave.inputs["Vector"])
     nt.links.new(wave.outputs["Fac"], ramp.inputs["Fac"])
@@ -515,46 +578,64 @@ def make_forest_hill_mat(name="Bosque_Montanas"):
 # 3. CUADROS DE GALERÍA EN BÚFER RGBA (Arte minimalista de autor)
 # ---------------------------------------------------------------------------
 def make_gallery_painting_mat(name, style="earth_horizon"):
-    w, h = 256, 192
+    w, h = 768, 576
     img = bpy.data.images.new(f"Img_{name}", width=w, height=h)
     pixels = [0.0] * (w * h * 4)
+
+    def _smoothstep(edge0, edge1, x):
+        t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0)))
+        return t * t * (3.0 - 2.0 * t)
+
+    def _mix3(c0, c1, t):
+        return (
+            c0[0] * (1.0 - t) + c1[0] * t,
+            c0[1] * (1.0 - t) + c1[1] * t,
+            c0[2] * (1.0 - t) + c1[2] * t,
+        )
 
     for y in range(h):
         ny = y / (h - 1)
         for x in range(w):
             nx = x / (w - 1)
-            grain = 0.015 * math.sin(x * 1.7 + y * 2.3) * math.cos(x * 0.9 - y * 1.3)
+            # Sutil textura de lienzo tejido (canvas weave)
+            grain = 0.008 * math.sin(x * 1.9) * math.cos(y * 1.9) + 0.006 * math.sin(x * 0.43 + y * 0.71)
             if style == "earth_horizon":
                 h_line = 0.38 + 0.04 * math.sin(nx * 5.2 + 0.6) + 0.02 * math.cos(nx * 11.0)
-                if ny > h_line + 0.14:
-                    r, g, b = 0.88 - ny * 0.06, 0.84 - ny * 0.05, 0.77 - ny * 0.05
-                elif ny > h_line:
-                    t = (ny - h_line) / 0.14
-                    r = 0.56 * (1 - t) + 0.82 * t
-                    g = 0.42 * (1 - t) + 0.74 * t
-                    b = 0.30 * (1 - t) + 0.62 * t
-                else:
-                    t = ny / max(0.01, h_line)
-                    r = 0.14 + 0.16 * t
-                    g = 0.13 + 0.14 * t
-                    b = 0.12 + 0.11 * t
+                t_low = ny / max(0.01, h_line)
+                c_low = (0.14 + 0.16 * min(1.0, t_low), 0.13 + 0.14 * min(1.0, t_low), 0.12 + 0.11 * min(1.0, t_low))
+                t_mid = max(0.0, min(1.0, (ny - h_line) / 0.14))
+                c_mid = _mix3((0.56, 0.42, 0.30), (0.82, 0.74, 0.62), t_mid)
+                c_sky = (0.88 - ny * 0.06, 0.84 - ny * 0.05, 0.77 - ny * 0.05)
+                r, g, b = _mix3(c_low, c_mid, _smoothstep(h_line - 0.008, h_line + 0.008, ny))
+                r, g, b = _mix3((r, g, b), c_sky, _smoothstep(h_line + 0.13, h_line + 0.155, ny))
             elif style == "arch_minimal":
-                r, g, b = 0.89, 0.86, 0.81
+                bg = (0.89, 0.86, 0.81)
+                arch_col = (0.50, 0.41, 0.32)
+                dark_col = (0.12, 0.12, 0.115)
                 dx = (nx - 0.5) * 1.35
                 dy = ny - 0.48
-                if (ny < 0.48 and abs(dx) < 0.28) or (ny >= 0.48 and dx * dx + dy * dy < 0.28 * 0.28):
-                    r, g, b = 0.52, 0.43, 0.34
-                if (nx - 0.68) ** 2 + (ny - 0.64) ** 2 < 0.028:
-                    r, g, b = 0.14, 0.14, 0.13
+                if ny < 0.48:
+                    d_arch = abs(dx) - 0.28
+                else:
+                    d_arch = math.hypot(dx, dy) - 0.28
+                m_arch = 1.0 - _smoothstep(-0.004, 0.004, d_arch)
+                r, g, b = _mix3(bg, arch_col, m_arch)
+                d_circ = math.hypot(nx - 0.68, ny - 0.64) - math.sqrt(0.028)
+                m_circ = 1.0 - _smoothstep(-0.003, 0.003, d_circ)
+                r, g, b = _mix3((r, g, b), dark_col, m_circ)
             else:
-                r, g, b = 0.87, 0.85, 0.80
+                bg = (0.87, 0.85, 0.80)
+                hill_col = (0.28, 0.31, 0.22)
+                band_col = (0.64, 0.57, 0.46)
+                sun_col = (0.76, 0.60, 0.43)
                 wave = 0.48 + 0.12 * math.sin(nx * 4.0) + 0.05 * math.cos(nx * 9.0)
-                if ny < wave:
-                    r, g, b = 0.30, 0.33, 0.24
-                if abs(ny - wave) < 0.035:
-                    r, g, b = 0.65, 0.58, 0.48
-                if (nx - 0.32) ** 2 + (ny - 0.68) ** 2 < 0.022:
-                    r, g, b = 0.76, 0.62, 0.46
+                m_hill = 1.0 - _smoothstep(wave - 0.005, wave + 0.005, ny)
+                r, g, b = _mix3(bg, hill_col, m_hill)
+                m_band = 1.0 - _smoothstep(0.025, 0.042, abs(ny - wave))
+                r, g, b = _mix3((r, g, b), band_col, m_band)
+                d_sun = math.hypot(nx - 0.32, ny - 0.68) - math.sqrt(0.022)
+                m_sun = 1.0 - _smoothstep(-0.003, 0.003, d_sun)
+                r, g, b = _mix3((r, g, b), sun_col, m_sun)
 
             idx = (y * w + x) * 4
             pixels[idx] = max(0.0, min(1.0, r + grain))
@@ -579,17 +660,17 @@ def make_gallery_painting_mat(name, style="earth_horizon"):
 # 4. PASTO 3D FINO CON GEOMETRY NODES (Césped denso aterciopelado tipo Renders 1 y 2)
 # ---------------------------------------------------------------------------
 def create_grass_tuft_asset(grass_mat):
-    """Manojo fino de 28 briznas delgadas y arqueadas (aspecto de césped natural, nunca espinoso)."""
+    """Manojo fino de 34 briznas cortas y densas (aspecto de césped natural manicured, nunca paja espinosa)."""
     mesh = bpy.data.meshes.new("GrassTuftMesh")
     bm = bmesh.new()
     rng = random.Random(42)
-    for _ in range(28):
-        ox = rng.uniform(-0.18, 0.18)
-        oy = rng.uniform(-0.18, 0.18)
+    for _ in range(34):
+        ox = rng.uniform(-0.16, 0.16)
+        oy = rng.uniform(-0.16, 0.16)
         ang = rng.uniform(0, math.tau)
-        h = rng.uniform(0.065, 0.145)
-        lean = rng.uniform(0.035, 0.095)
-        w0 = rng.uniform(0.0045, 0.0075)
+        h = rng.uniform(0.042, 0.092)
+        lean = rng.uniform(0.015, 0.048)
+        w0 = rng.uniform(0.0040, 0.0068)
         ca, sa = math.cos(ang), math.sin(ang)
         px, py = -sa, ca
         lx, ly = ca * lean, sa * lean
@@ -664,9 +745,8 @@ def apply_grass_geometry_nodes(target_obj, tuft_obj, density=16.0, scale_min=0.7
     links.new(obj_info.outputs["Geometry"], inst.inputs["Instance"])
     links.new(_get_typed_output(rand_rot, "Value", "VECTOR"), inst.inputs["Rotation"])
     links.new(_get_typed_output(rand_scl, "Value", "VALUE"), inst.inputs["Scale"])
-    links.new(n_in.outputs["Geometry"], join.inputs["Geometry"])
-    links.new(inst.outputs["Instances"], join.inputs["Geometry"])
-    links.new(join.outputs["Geometry"], n_out.inputs["Geometry"])
+    # Emitir solo instancias de briznas (evita plano duplicado con borde flotante que arroja sombra)
+    links.new(inst.outputs["Instances"], n_out.inputs["Geometry"])
 
 
 # ---------------------------------------------------------------------------
@@ -759,24 +839,24 @@ def add_botanical_tree(name, loc, scale, bark_mat, leaf_dark_mat, leaf_light_mat
     # Tronco estilizado con copa alta y frondosa (visible tanto en el patio Render 4 como por encima de la fachada Renders 1 y 2!)
     grow(Vector((0, 0, 0)), Vector((0.03, -0.04, 1.0)).normalized(), 1.52 * scale, 0.095 * scale, 0)
 
-    # Follaje ultra-frondoso de hojas pequeñas y racimos de flores blancas (Render 1 y Render 4!)
-    leaves_per_twig = int(68 * leaf_density)
+    # Follaje ultra-frondoso pegado a las ramitas (cero hojas flotantes tipo confeti!)
+    leaves_per_twig = int(84 * leaf_density)
     for p1, p2, p3 in canopy_twigs:
         for _ in range(leaves_per_twig):
             base_pt = p1.lerp(p2, rng.random()) if rng.random() < 0.45 else p2.lerp(p3, rng.random())
-            off = Vector((rng.gauss(0, 0.25), rng.gauss(0, 0.25), rng.gauss(0, 0.20))) * scale
+            off = Vector((rng.gauss(0, 0.135), rng.gauss(0, 0.135), rng.gauss(0, 0.105))) * scale
             pos = base_pt + off
-            L = rng.uniform(0.062, 0.112) * scale
-            if rng.random() < 0.55:
+            L = rng.uniform(0.056, 0.096) * scale
+            if rng.random() < 0.58:
                 _add_curved_leaf(bm_l1, pos, L, rng)
             else:
-                _add_curved_leaf(bm_l2, pos, L * 0.92, rng)
+                _add_curved_leaf(bm_l2, pos, L * 0.90, rng)
         if with_blossoms:
-            for _ in range(int(16 * leaf_density)):
+            for _ in range(int(18 * leaf_density)):
                 base_pt = p2.lerp(p3, rng.random())
-                c_pos = base_pt + Vector((rng.gauss(0, 0.23), rng.gauss(0, 0.23), rng.gauss(0.03, 0.17))) * scale
-                _add_curved_leaf(bm_fl, c_pos, rng.uniform(0.045, 0.072) * scale, rng)
-                _add_curved_leaf(bm_fl, c_pos + Vector((0.015, -0.012, 0.01)) * scale, rng.uniform(0.038, 0.060) * scale, rng)
+                c_pos = base_pt + Vector((rng.gauss(0, 0.13), rng.gauss(0, 0.13), rng.gauss(0.02, 0.095))) * scale
+                _add_curved_leaf(bm_fl, c_pos, rng.uniform(0.042, 0.068) * scale, rng)
+                _add_curved_leaf(bm_fl, c_pos + Vector((0.014, -0.011, 0.008)) * scale, rng.uniform(0.036, 0.056) * scale, rng)
 
     objs = []
     for suffix, bm, mat in [
@@ -802,27 +882,27 @@ def add_botanical_tree(name, loc, scale, bark_mat, leaf_dark_mat, leaf_light_mat
 
 
 def create_distant_forest_cluster(name, foliage_mat, seed=101, conifer=True):
-    """Árbol lejano de textura fina boscosa (hojas pequeñas densas para leerse como bosque real a distancia)."""
+    """Árbol lejano de copa densa orgánica (silueta suave de bosque real en lomas lejanas)."""
     rng = random.Random(seed)
     bm = bmesh.new()
     if conifer:
-        for tier in range(8):
-            z_base = 0.8 + tier * 0.95
-            rad = (2.1 - tier * 0.23) * rng.uniform(0.88, 1.12)
-            for _ in range(18):
+        for tier in range(10):
+            z_base = 0.6 + tier * 0.85
+            rad = (2.6 - tier * 0.22) * rng.uniform(0.88, 1.12)
+            for _ in range(28):
                 ang = rng.uniform(0, math.tau)
-                r = rng.uniform(0.10, rad)
-                pos = Vector((math.cos(ang) * r, math.sin(ang) * r, z_base + rng.uniform(-0.30, 0.35)))
-                _add_curved_leaf(bm, pos, rng.uniform(0.32, 0.55), rng)
+                r = rng.uniform(0.08, rad)
+                pos = Vector((math.cos(ang) * r, math.sin(ang) * r, z_base + rng.uniform(-0.35, 0.40)))
+                _add_curved_leaf(bm, pos, rng.uniform(0.55, 0.92), rng)
     else:
-        for _ in range(150):
+        for _ in range(260):
             layer = rng.random()
-            rz = 1.4 + layer * 4.4
-            max_r = max(0.5, 2.3 - abs(layer - 0.5) * 2.1)
-            rad = (rng.random() ** 0.55) * max_r
+            rz = 1.2 + layer * 4.8
+            max_r = max(0.7, 3.0 - abs(layer - 0.52) * 2.4)
+            rad = (rng.random() ** 0.52) * max_r
             ang = rng.random() * math.tau
             pos = Vector((rad * math.cos(ang), rad * math.sin(ang), rz))
-            _add_curved_leaf(bm, pos, rng.uniform(0.28, 0.52), rng)
+            _add_curved_leaf(bm, pos, rng.uniform(0.55, 0.98), rng)
 
     m = bpy.data.meshes.new(f"{name}_mesh")
     bm.to_mesh(m)

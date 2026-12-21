@@ -112,8 +112,8 @@ function initTour360() {
     {
       id: "recamaras_tv",
       floor: "Planta Baja · Z -2.89 m",
-      label: "7. Recámaras 1, 2 y Sala TV",
-      desc: "Cuarto Norte de planta baja con mueble TV, cama, cuadros, vista directa a la terraza del jardín y acceso a escaleras.",
+      label: "7. Recámara 2 (2 Camas) y Jardín",
+      desc: "Recámara 2 según Lámina A-1 Sótano: dos camas individuales paralelas, cancel de 3 hojas y vista directa a la terraza del patio jardín.",
       src: "assets/panoramas/07_recamaras_sala_tv.jpg",
       initialYaw: -1.55,
       initialPitch: -0.02,

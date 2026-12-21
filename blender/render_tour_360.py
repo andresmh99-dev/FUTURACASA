@@ -69,7 +69,7 @@ def configure_cycles(samples=96, res_x=3072, res_y=1536):
     scene.cycles.device = "CPU"
     try:
         prefs = bpy.context.preferences.addons["cycles"].preferences
-        for dev_type in ("OPTIX", "CUDA", "HIP", "ONEAPI"):
+        for dev_type in ("OPTIX", "METAL", "CUDA", "HIP", "ONEAPI"):
             try:
                 prefs.compute_device_type = dev_type
                 prefs.get_devices()
@@ -101,7 +101,7 @@ def configure_cycles(samples=96, res_x=3072, res_y=1536):
             scene.view_settings.view_transform = "Filmic"
         except Exception:
             pass
-    scene.view_settings.exposure = -1.75
+    scene.view_settings.exposure = -1.72
 
 
 def add_box(name, size, loc, mat, rot=(0, 0, 0), bevel=0.0):
@@ -124,6 +124,10 @@ def add_box(name, size, loc, mat, rot=(0, 0, 0), bevel=0.0):
     obj.location = loc
     obj.rotation_euler = rot
     obj.data.materials.append(mat)
+    if bevel > 0:
+        wn = obj.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
+        wn.mode = "FACE_AREA"
+        wn.weight = 100
     bpy.context.collection.objects.link(obj)
     return obj
 
@@ -316,32 +320,45 @@ def terrain_height(wx, wy):
 
 def build_photoreal_scene():
     mats = {
-        "stucco": av.make_pbr_mat("Estuco_Blanco", (0.89, 0.88, 0.85), roughness=0.84, bump_scale=52.0, bump_strength=0.04,
-                                  color2=(0.84, 0.83, 0.80), color_noise_scale=3.5),
-        "floor_polished": av.make_pbr_mat("Piso_Microcemento", (0.58, 0.54, 0.48), roughness=0.055, bump_scale=12.0, bump_strength=0.002,
-                                          color2=(0.52, 0.48, 0.43), color_noise_scale=2.2, coat_weight=0.68, coat_roughness=0.03),
-        "grass_ground": av.make_pbr_mat("Pasto_Base", (0.11, 0.135, 0.055), roughness=0.96, bump_scale=58.0, bump_strength=0.32,
-                                        color2=(0.18, 0.20, 0.085), color_noise_scale=2.4),
-        "grass_blade": av.make_translucent_leaf_mat("Pasto_3D_Brizna", (0.13, 0.17, 0.06), (0.24, 0.26, 0.105), (0.28, 0.32, 0.11), 0.28),
+        "stucco": av.make_pbr_mat("Estuco_Blanco", (0.89, 0.88, 0.85), roughness=0.84, bump_scale=52.0, bump_strength=0.055,
+                                  color2=(0.83, 0.82, 0.79), color_noise_scale=3.2,
+                                  roughness_noise_scale=2.8, roughness_var=0.06),
+        "floor_polished": av.make_pbr_mat("Piso_Microcemento", (0.56, 0.52, 0.46), roughness=0.14, bump_scale=18.0, bump_strength=0.012,
+                                          color2=(0.46, 0.42, 0.37), color_noise_scale=1.6,
+                                          coat_weight=0.38, coat_roughness=0.09,
+                                          roughness_noise_scale=1.8, roughness_var=0.07),
+        "grass_ground": av.make_pbr_mat("Pasto_Base", (0.068, 0.095, 0.032), roughness=0.95, bump_scale=42.0, bump_strength=0.45,
+                                        color2=(0.145, 0.175, 0.062), color_noise_scale=0.55,
+                                        roughness_noise_scale=1.2, roughness_var=0.04),
+        "grass_blade": av.make_translucent_leaf_mat("Pasto_3D_Brizna", (0.095, 0.14, 0.042), (0.19, 0.22, 0.075), (0.24, 0.29, 0.085), 0.26),
         "hill_forest": av.make_forest_hill_mat("Lomas_Bosque"),
-        "road": av.make_speckled_gravel_mat("Grava_Vial", (0.17, 0.16, 0.15), (0.58, 0.55, 0.50), roughness_min=0.22, roughness_max=0.64, scale=16.0, bump_str=0.62),
-        "gravel": av.make_speckled_gravel_mat("Grava_Patio", (0.16, 0.15, 0.14), (0.44, 0.42, 0.38), roughness_min=0.70, roughness_max=0.92, scale=36.0, bump_str=0.58),
-        "slate": av.make_pbr_mat("Deck_Pizarra", (0.085, 0.095, 0.105), roughness=0.58, bump_scale=28.0, bump_strength=0.045),
-        "paver": av.make_pbr_mat("Andador_Concreto", (0.26, 0.26, 0.25), roughness=0.76, bump_scale=42.0, bump_strength=0.05),
-        "wood": av.make_pbr_mat("Madera_Roble", (0.33, 0.21, 0.12), roughness=0.50, bump_scale=28.0, bump_strength=0.05,
-                                color2=(0.22, 0.14, 0.08), color_noise_scale=9.0, coat_weight=0.14, coat_roughness=0.30),
-        "dark_wood": av.make_pbr_mat("Madera_Nogal", (0.12, 0.08, 0.05), roughness=0.42, bump_scale=24.0, bump_strength=0.04, coat_weight=0.15, coat_roughness=0.25),
+        "road": av.make_speckled_gravel_mat("Grava_Vial", (0.18, 0.17, 0.16), (0.54, 0.51, 0.47), roughness_min=0.34, roughness_max=0.72, scale=52.0, bump_str=0.28, bump_dist=0.004),
+        "gravel": av.make_speckled_gravel_mat("Grava_Patio", (0.14, 0.135, 0.125), (0.42, 0.40, 0.36), roughness_min=0.68, roughness_max=0.92, scale=56.0, bump_str=0.40, bump_dist=0.006),
+        "slate": av.make_pbr_mat("Deck_Pizarra", (0.085, 0.095, 0.105), roughness=0.56, bump_scale=32.0, bump_strength=0.055,
+                                 color2=(0.065, 0.072, 0.082), color_noise_scale=4.0,
+                                 roughness_noise_scale=3.5, roughness_var=0.08),
+        "paver": av.make_pbr_mat("Andador_Concreto", (0.26, 0.255, 0.245), roughness=0.74, bump_scale=48.0, bump_strength=0.065,
+                                 color2=(0.20, 0.198, 0.190), color_noise_scale=3.6,
+                                 roughness_noise_scale=3.2, roughness_var=0.09),
+        "wood": av.make_pbr_mat("Madera_Roble", (0.33, 0.21, 0.12), roughness=0.46, bump_scale=32.0, bump_strength=0.06,
+                                color2=(0.20, 0.125, 0.07), color_noise_scale=9.5, coat_weight=0.16, coat_roughness=0.28,
+                                roughness_noise_scale=7.0, roughness_var=0.06),
+        "dark_wood": av.make_pbr_mat("Madera_Nogal", (0.12, 0.08, 0.05), roughness=0.40, bump_scale=28.0, bump_strength=0.05,
+                                     coat_weight=0.18, coat_roughness=0.24, roughness_noise_scale=6.0, roughness_var=0.05),
         "rattan": av.make_woven_rattan_mat("Rattan_Tejido"),
-        "beige_cab": av.make_pbr_mat("Cocina_Beige", (0.61, 0.48, 0.36), roughness=0.44),
-        "dark_island": av.make_pbr_mat("Isla_Grafito", (0.075, 0.088, 0.105), roughness=0.46),
+        "beige_cab": av.make_pbr_mat("Cocina_Beige", (0.60, 0.47, 0.35), roughness=0.42,
+                                     roughness_noise_scale=5.0, roughness_var=0.04),
+        "dark_island": av.make_pbr_mat("Isla_Grafito", (0.065, 0.075, 0.090), roughness=0.44,
+                                       roughness_noise_scale=4.0, roughness_var=0.05),
         "marble": av.make_calacatta_marble_mat("Marmol_Calacatta"),
-        "cream_fabric": av.make_pbr_mat("Tela_Crema", (0.75, 0.71, 0.64), roughness=0.92, bump_scale=85.0, bump_strength=0.045, sheen_weight=0.65, sheen_roughness=0.55),
-        "white_linen": av.make_pbr_mat("Sabana_Blanca", (0.89, 0.88, 0.85), roughness=0.88, sheen_weight=0.50),
-        "charcoal_fabric": av.make_pbr_mat("Cobija_Grafito", (0.085, 0.095, 0.12), roughness=0.92, sheen_weight=0.55),
-        "olive": av.make_pbr_mat("Cojin_Olivo", (0.16, 0.18, 0.09), roughness=0.90, sheen_weight=0.60),
-        "taupe": av.make_pbr_mat("Cojin_Taupe", (0.24, 0.22, 0.19), roughness=0.90, sheen_weight=0.60),
-        "rug": av.make_pbr_mat("Tapete_Tejido", (0.50, 0.47, 0.42), roughness=0.96, bump_scale=95.0, bump_strength=0.14,
-                               color2=(0.43, 0.40, 0.36), color_noise_scale=18.0, sheen_weight=0.45),
+        "cream_fabric": av.make_pbr_mat("Tela_Crema", (0.72, 0.68, 0.61), roughness=0.92, bump_scale=95.0, bump_strength=0.055,
+                                        color2=(0.66, 0.62, 0.56), color_noise_scale=16.0, sheen_weight=0.72, sheen_roughness=0.52),
+        "white_linen": av.make_pbr_mat("Sabana_Blanca", (0.89, 0.88, 0.85), roughness=0.88, bump_scale=110.0, bump_strength=0.025, sheen_weight=0.55),
+        "charcoal_fabric": av.make_pbr_mat("Cobija_Grafito", (0.085, 0.095, 0.12), roughness=0.92, bump_scale=90.0, bump_strength=0.04, sheen_weight=0.60),
+        "olive": av.make_pbr_mat("Cojin_Olivo", (0.15, 0.175, 0.085), roughness=0.90, bump_scale=95.0, bump_strength=0.04, sheen_weight=0.65),
+        "taupe": av.make_pbr_mat("Cojin_Taupe", (0.24, 0.215, 0.185), roughness=0.90, bump_scale=95.0, bump_strength=0.04, sheen_weight=0.65),
+        "rug": av.make_pbr_mat("Tapete_Tejido", (0.34, 0.31, 0.27), roughness=0.96, bump_scale=105.0, bump_strength=0.18,
+                               color2=(0.26, 0.235, 0.205), color_noise_scale=16.0, sheen_weight=0.52),
         "dark_metal": av.make_pbr_mat("Metal_Negro", (0.025, 0.028, 0.032), roughness=0.25, metallic=0.84),
         "alum": av.make_pbr_mat("Aluminio_Inox", (0.54, 0.56, 0.58), roughness=0.20, metallic=0.90),
         "chrome": av.make_pbr_mat("Cromo", (0.86, 0.87, 0.89), roughness=0.05, metallic=0.98),
@@ -367,10 +384,10 @@ def build_photoreal_scene():
     # 1. IMPORTAR ARQUITECTURA EXACTA 1:1
     import_exact_architecture(mats)
 
-    # 2. VIALIDAD CURVA SUAVE SIN PLIEGUES EN ESQUINA + FALDA LATERAL ENTERRADA
+    # 2. VIALIDAD CURVA SUAVE SIN PLIEGUES NI FINAL RECTO VISIBLE
     road_pts = [
-        (-4.8, 56.0), (-4.0, 28.0), (-4.0, 16.0), (-4.4, 4.0),
-        (-3.6, -2.2), (1.8, -5.0), (16.0, -5.2), (45.0, -6.2), (82.0, -7.8),
+        (-16.0, 92.0), (-9.5, 62.0), (-4.6, 36.0), (-4.0, 16.0), (-4.4, 4.0),
+        (-3.6, -2.2), (1.8, -5.0), (16.0, -5.2), (45.0, -6.2), (96.0, -9.5),
     ]
     road_mesh = bpy.data.meshes.new("Vialidad_Curva_Mesh")
     rbm = bmesh.new()
@@ -395,7 +412,7 @@ def build_photoreal_scene():
         pL = pt - right * 3.10
         pR = pt + right * 3.10
         pRo = pt + right * 3.45
-        # Falda lateral enterrada -0.18 m para unión invisible sin sombras flotantes!
+        # Falda lateral enterrada -0.18 m para unión invisible sin zanja ni terreno atravesando!
         vLo = rbm.verts.new((pLo.x, pLo.y, terrain_height(pLo.x, pLo.y) - 0.18))
         vL = rbm.verts.new((pL.x, pL.y, terrain_height(pL.x, pL.y) + 0.08))
         vR = rbm.verts.new((pR.x, pR.y, terrain_height(pR.x, pR.y) + 0.08))
@@ -435,14 +452,14 @@ def build_photoreal_scene():
     # Césped 3D fino cubriendo TODA la ladera visible (radio 58 m) con recorte exacto siguiendo la curva de la calle!
     grass_zone_mesh = bpy.data.meshes.new("Zona_Pasto_3D_Mesh")
     gbm = bmesh.new()
-    bmesh.ops.create_grid(gbm, x_segments=96, y_segments=96, size=116.0)
+    bmesh.ops.create_grid(gbm, x_segments=96, y_segments=96, size=150.0)
     to_del = []
     for f in gbm.faces:
         c = f.calc_center_median()
         wx, wy = c.x + 7.5, c.y + 4.0
         # Margen amplio en Este (16.6) para que NUNCA cruce pasto exterior el muro del patio!
         in_lot = (-0.65 <= wx <= 16.65 and -0.65 <= wy <= 21.8)
-        on_road = any((wx - rp.x) ** 2 + (wy - rp.y) ** 2 < 3.22 ** 2 for rp in road_samples)
+        on_road = any((wx - rp.x) ** 2 + (wy - rp.y) ** 2 < 3.38 ** 2 for rp in road_samples)
         if in_lot or on_road:
             to_del.append(f)
     bmesh.ops.delete(gbm, geom=to_del, context="FACES")
@@ -456,7 +473,7 @@ def build_photoreal_scene():
     bpy.context.collection.objects.link(grass_zone)
 
     tuft_asset = av.create_grass_tuft_asset(mats["grass_blade"])
-    av.apply_grass_geometry_nodes(grass_zone, tuft_asset, density=14.0, scale_min=0.90, scale_max=1.55, seed=17)
+    av.apply_grass_geometry_nodes(grass_zone, tuft_asset, density=24.0, scale_min=0.72, scale_max=1.18, seed=17)
 
     # Borde suave de pasto abrazando la base exterior (sin losas grises visibles ni hojas atravesando muros!)
     curb_mesh = bpy.data.meshes.new("Borde_Pasto_Casa")
@@ -485,7 +502,7 @@ def build_photoreal_scene():
     ridge_mesh = bpy.data.meshes.new("Lomas_Suaves_Mesh")
     hbm = bmesh.new()
     n_ang = 160
-    radii = [125.0, 175.0, 235.0, 300.0, 365.0]
+    radii = [145.0, 210.0, 290.0, 380.0, 460.0]
     rings = []
     for r_idx, rad in enumerate(radii):
         ring = []
@@ -493,8 +510,8 @@ def build_photoreal_scene():
         for i in range(n_ang):
             ang = (i / n_ang) * math.tau
             wx, wy = 7.5 + math.cos(ang) * rad, 10.0 + math.sin(ang) * rad
-            base_z = terrain_height(7.5 + math.cos(ang) * 115.0, 10.0 + math.sin(ang) * 115.0) - 0.8
-            crest = 24.0 + 9.5 * math.sin(ang * 2.0 + 0.2) + 5.8 * math.cos(ang * 3.0 - 0.5) + 2.6 * math.sin(ang * 5.0 + 1.1)
+            base_z = terrain_height(7.5 + math.cos(ang) * 135.0, 10.0 + math.sin(ang) * 135.0) - 0.8
+            crest = 26.0 + 10.5 * math.sin(ang * 2.0 + 0.2) + 6.2 * math.cos(ang * 3.0 - 0.5) + 2.8 * math.sin(ang * 5.0 + 1.1)
             z = base_z * (1.0 - bell) + crest * bell if r_idx < len(radii) - 1 else -18.0
             ring.append(hbm.verts.new((wx, wy, z)))
         rings.append(ring)
@@ -513,7 +530,7 @@ def build_photoreal_scene():
     tree_pine2 = av.create_distant_forest_cluster("Distant_Pine2", mats["pine_forest"], seed=204, conifer=True)
     tree_oak = av.create_distant_forest_cluster("Distant_Oak", mats["leaf_dark"], seed=202, conifer=False)
     tree_aut = av.create_distant_forest_cluster("Distant_Autumn", mats["autumn_forest"], seed=203, conifer=False)
-    av.scatter_distant_forest_gn(ridge_obj, [tree_pine, tree_pine2, tree_oak, tree_aut], density=0.032, seed=707)
+    av.scatter_distant_forest_gn(ridge_obj, [tree_pine, tree_pine2, tree_oak, tree_aut], density=0.045, seed=707)
 
     # =========================================================================
     # 3. PRIMERA PLANTA — EXACTA EN Z_SALA = +0.150 m (Nivel Render 3)
@@ -532,11 +549,11 @@ def build_photoreal_scene():
     add_box("Franja_LED_Este", (0.08, 7.2, 0.24), (8.92, 4.0, -0.24), mats["led"])
     add_area_light("Luz_Franja_Sur", (6.2, 0.18, -0.26), (math.radians(90), 0, 0), 115, 5.5, 0.18, (1.0, 0.76, 0.36))
 
-    # Ventanal panorámico Sur (Y = 0.25) con vidrio ArchViz cristalino
+    # Ventanal panorámico Sur (Y = 0.25) — 4 hojas verticales según Fachada Este A-1
     win_h = Z_TECHO - z1
     add_box("Ventanal_Sur_Glass", (6.0, 0.018, win_h), (6.25, 0.25, z1 + win_h / 2), mats["glass"])
-    for mx in (3.28, 5.25, 7.25, 9.22):
-        add_box(f"Parteluz_S_{mx}", (0.06, 0.08, win_h + 0.02), (mx, 0.25, z1 + win_h / 2), mats["alum"])
+    for mx in (3.28, 4.765, 6.25, 7.735, 9.22):
+        add_box(f"Parteluz_S_{mx:.2f}", (0.06, 0.08, win_h + 0.02), (mx, 0.25, z1 + win_h / 2), mats["alum"])
     add_box("Travesano_S", (6.0, 0.08, 0.055), (6.25, 0.25, z1 + 0.62), mats["alum"])
 
     # Pasamanos + puerta pasillo minimalista enmarcada de lado a lado (Render 3 izquierda!)
@@ -569,10 +586,9 @@ def build_photoreal_scene():
 
     add_box("Cocina_Inf", (3.14, 0.60, 0.88), (5.72, 7.34, z1 + 0.44), mats["dark_island"], bevel=0.01)
     add_box("Cocina_Cubierta", (3.18, 0.64, 0.045), (5.72, 7.33, z1 + 0.90), mats["marble"], bevel=0.008)
-    add_box("Parrilla_Vidrio", (0.76, 0.48, 0.025), (6.05, 7.33, z1 + 0.935), mats["black_glass"])
-    for qx in (5.82, 6.26):
-        for qy in (7.20, 7.46):
-            add_cyl(f"Quemador_{qx}_{qy}", 0.058, 0.02, (qx, qy, z1 + 0.955), mats["dark_metal"], verts=14)
+    # Según Lámina A-1: Tarja doble + grifo en barra de fondo
+    add_box("Tarja_Barra", (0.72, 0.42, 0.025), (6.05, 7.33, z1 + 0.925), mats["dark_metal"])
+    av.add_gooseneck_faucet("Grifo_Cocina", (6.05, 7.56, z1 + 0.92), mats["chrome"])
     add_box("Horno_Frente", (0.64, 0.04, 0.52), (6.05, 7.03, z1 + 0.48), mats["black_glass"])
     add_box("Horno_Manija", (0.50, 0.04, 0.025), (6.05, 6.99, z1 + 0.68), mats["alum"])
     add_box("Refri_Izq", (0.37, 0.64, 2.12), (3.62, 7.34, z1 + 1.06), mats["alum"], bevel=0.012)
@@ -580,10 +596,12 @@ def build_photoreal_scene():
     add_box("Refri_ManL", (0.018, 0.03, 0.48), (3.76, 7.01, z1 + 1.25), mats["dark_metal"])
     add_box("Refri_ManR", (0.018, 0.03, 0.48), (3.87, 7.01, z1 + 1.25), mats["dark_metal"])
 
-    # Isla real (Z = 1.05 m) con cubierta Calacatta, tarja y grifo curvo cuello de ganso
+    # Isla real (Z = 1.05 m) — según Lámina A-1: parrilla/estufa en la isla
     add_box("Isla_Cubierta_Vuelo", (2.98, 1.24, 0.045), (5.59, 5.46, 1.072), mats["marble"], bevel=0.008)
-    add_box("Tarja_Hundida", (0.64, 0.44, 0.025), (4.88, 5.52, 1.095), mats["dark_metal"])
-    av.add_gooseneck_faucet("Grifo_Isla", (4.88, 5.78, 1.09), mats["chrome"])
+    add_box("Parrilla_Isla_Vidrio", (0.78, 0.50, 0.025), (5.45, 5.46, 1.102), mats["black_glass"])
+    for qx in (5.22, 5.66):
+        for qy in (5.33, 5.59):
+            add_cyl(f"Quemador_Isla_{qx:.2f}_{qy:.2f}", 0.058, 0.02, (qx, qy, 1.122), mats["dark_metal"], verts=14)
 
     # SALA ARQUITECTÓNICA ENTALLADA (Idéntica a Render 3 — cero cojines tipo malvavisco!)
     add_box("Tapete_Sala", (3.6, 3.0, 0.016), (4.85, 3.05, z1 + 0.008), mats["rug"])
@@ -703,8 +721,8 @@ def build_photoreal_scene():
         span = y_end - y_start
         cy = (y_start + y_end) / 2.0
         add_box(f"Vidrio_PB_{idx}", (0.016, span, 2.40), (8.65, cy, z0 + 1.21), mats["glass"])
-        for t in (0.0, 0.5, 1.0):
-            add_box(f"Marco_PB_{idx}_{t:.1f}", (0.09, 0.07, 2.44), (8.65, y_start + span * t, z0 + 1.22), mats["dark_metal"])
+        for t in (0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0):
+            add_box(f"Marco_PB_{idx}_{t:.2f}", (0.09, 0.07, 2.44), (8.65, y_start + span * t, z0 + 1.22), mats["dark_metal"])
         add_box(f"Cab_PB_{idx}", (0.10, span + 0.08, 0.07), (8.65, cy, z0 + 2.44), mats["dark_metal"])
         add_box(f"Cort_PB_A_{idx}", (0.08, 0.34, 2.38), (8.46, y_start + 0.20, z0 + 1.20), mats["sheer"])
         add_box(f"Cort_PB_B_{idx}", (0.08, 0.34, 2.38), (8.46, y_end - 0.20, z0 + 1.20), mats["sheer"])
@@ -728,14 +746,17 @@ def build_photoreal_scene():
     add_point_light("Luz_BR1", (5.4, 5.8, z0 + 0.88), 42, 0.16, (1.0, 0.78, 0.45))
     add_framed_artwork("Cuadro_Rec1", (6.6, 8.48, z0 + 1.48), 1.35, 0.80, "Y", mats["dark_metal"], mats["art_hall"])
 
-    # Recámara 2 / Sala TV
-    add_box("Tapete_Rec2", (2.8, 2.8, 0.018), (6.5, 10.7, z0 + 0.009), mats["rug"])
-    add_luxury_bed("Cama_Rec2", (5.9, 10.7, z0), mats, mats["taupe"], rot_z=-math.pi / 2, width=1.65)
-    add_box("Mueble_TV_PB", (1.85, 0.42, 0.46), (6.5, 12.22, z0 + 0.23), mats["dark_wood"], bevel=0.012)
-    add_box("TV_PB", (1.35, 0.04, 0.78), (6.5, 12.42, z0 + 1.16), mats["black_glass"])
+    # Recámara 2 (según Lámina A-1 Sótano: DOS camas individuales paralelas!)
+    add_box("Tapete_Rec2", (2.8, 3.0, 0.018), (6.5, 10.7, z0 + 0.009), mats["rug"])
+    add_luxury_bed("Cama_Rec2_A", (5.95, 10.05, z0), mats, mats["taupe"], rot_z=-math.pi / 2, width=1.02)
+    add_luxury_bed("Cama_Rec2_B", (5.95, 11.45, z0), mats, mats["taupe"], rot_z=-math.pi / 2, width=1.02)
     add_framed_artwork("Cuadro_Rec2", (6.5, 9.02, z0 + 1.48), 1.35, 0.80, "Y", mats["dark_metal"], mats["art_living"])
     add_cyl("Planta_Rec2_Pot", 0.16, 0.36, (8.05, 12.05, z0 + 0.18), mats["dark_metal"], verts=18)
     av.add_delicate_lavender_bed("Planta_Rec2_Fol", (8.05, 12.05, z0 + 0.36), mats["leaf_dark"], mats["leaf_light"], radius=0.14, seed=83)
+
+    # Sala TV (según Lámina A-1 Sótano: detrás de Recámara 1, junto a la escalera)
+    add_box("Mueble_TV_SalaTV", (0.40, 1.75, 0.44), (4.65, 6.9, z0 + 0.22), mats["dark_wood"], bevel=0.012)
+    add_box("TV_SalaTV", (0.04, 1.32, 0.76), (4.82, 6.9, z0 + 1.16), mats["black_glass"])
 
     # =========================================================================
     # 6. PATIO JARDÍN PRIVADO — NIVEL RENDER 4 (Árboles frondosos, rocas volcánicas, rattan, reloj de arena)
@@ -821,20 +842,20 @@ def build_photoreal_scene():
         av.add_updown_sconce(f"Arb_Patio_{idx}", (lx, ly, zp + 2.08), (nx, ny), mats["dark_metal"], mats["led"], energy=340.0)
 
     # =========================================================================
-    # 7. ILUMINACIÓN INTERIOR CÁLIDA DE LUJO
+    # 7. ILUMINACIÓN INTERIOR CÁLIDA DE LUJO (Contrastes editoriales ArchViz)
     # =========================================================================
-    add_area_light("Luz_Sala", (5.0, 3.1, Z_TECHO - 0.12), (0, 0, 0), 230, 2.8, 2.4, (1.0, 0.89, 0.74))
-    add_area_light("Luz_Comedor", (7.45, 2.55, Z_TECHO - 0.22), (0, 0, 0), 155, 0.6, 1.8, (1.0, 0.86, 0.68))
-    add_area_light("Luz_Cocina", (5.5, 6.5, Z_TECHO - 0.12), (0, 0, 0), 185, 3.0, 1.2, (1.0, 0.86, 0.66))
-    add_area_light("Luz_Pasillo_1P", (2.4, 5.5, Z_TECHO - 0.12), (0, 0, 0), 165, 1.4, 4.0, (1.0, 0.88, 0.72))
-    add_area_light("Luz_Studio", (5.2, 11.8, Z_TECHO - 0.12), (0, 0, 0), 140, 2.0, 2.0, (1.0, 0.88, 0.72))
+    add_area_light("Luz_Sala", (5.0, 3.1, Z_TECHO - 0.12), (0, 0, 0), 115, 2.4, 2.0, (1.0, 0.87, 0.70))
+    add_area_light("Luz_Comedor", (7.45, 2.55, Z_TECHO - 0.22), (0, 0, 0), 95, 0.5, 1.6, (1.0, 0.84, 0.62))
+    add_area_light("Luz_Cocina", (5.5, 6.5, Z_TECHO - 0.12), (0, 0, 0), 105, 2.8, 1.0, (1.0, 0.84, 0.62))
+    add_area_light("Luz_Pasillo_1P", (2.4, 5.5, Z_TECHO - 0.12), (0, 0, 0), 85, 1.2, 3.6, (1.0, 0.86, 0.68))
+    add_area_light("Luz_Studio", (5.2, 11.8, Z_TECHO - 0.12), (0, 0, 0), 75, 1.8, 1.8, (1.0, 0.86, 0.68))
 
     # Recámaras de Planta Baja muy cálidas y acogedoras para brillar a través de los canceles (Render 4!)
-    add_area_light("Luz_RecP", (6.8, 2.5, -0.52), (0, 0, 0), 390, 2.6, 2.8, (1.0, 0.80, 0.50))
-    add_area_light("Luz_Rec1", (6.5, 6.9, -0.52), (0, 0, 0), 370, 2.4, 2.4, (1.0, 0.80, 0.50))
-    add_area_light("Luz_Rec2", (6.4, 10.7, -0.52), (0, 0, 0), 370, 2.4, 2.4, (1.0, 0.80, 0.50))
-    add_area_light("Luz_Esc_PB", (2.2, 6.5, -0.52), (0, 0, 0), 165, 1.6, 3.5, (1.0, 0.86, 0.68))
-    add_area_light("Luz_Patio", (11.6, 7.5, 0.45), (0, 0, 0), 55, 3.5, 4.5, (1.0, 0.86, 0.68))
+    add_area_light("Luz_RecP", (6.8, 2.5, -0.52), (0, 0, 0), 210, 2.4, 2.6, (1.0, 0.78, 0.46))
+    add_area_light("Luz_Rec1", (6.5, 6.9, -0.52), (0, 0, 0), 195, 2.2, 2.2, (1.0, 0.78, 0.46))
+    add_area_light("Luz_Rec2", (6.4, 10.7, -0.52), (0, 0, 0), 195, 2.2, 2.2, (1.0, 0.78, 0.46))
+    add_area_light("Luz_Esc_PB", (2.2, 6.5, -0.52), (0, 0, 0), 105, 1.4, 3.2, (1.0, 0.84, 0.64))
+    add_area_light("Luz_Patio", (11.6, 7.5, 0.45), (0, 0, 0), 40, 3.2, 4.2, (1.0, 0.84, 0.64))
 
 
 def render_outputs():
@@ -897,7 +918,7 @@ def render_outputs():
         ("02_fachada_entrada.jpg", (7.9, 16.8, Z_COCHERA + 1.65)),
         ("03_pasillo_escaleras.jpg", (2.6, 5.4, Z_SALA + 1.55)),
         ("04_sala_cocina.jpg", (5.4, 1.35, Z_SALA + 1.48)),
-        ("05_patio_jardin.jpg", (11.0, 5.2, Z_PATIO + 1.62)),
+        ("05_patio_jardin.jpg", (11.15, 6.15, Z_PATIO + 1.62)),
         ("06_recamara_principal.jpg", (7.4, 3.9, Z_SOTANO + 1.48)),
         ("07_recamaras_sala_tv.jpg", (7.2, 10.6, Z_SOTANO + 1.48)),
         ("08_fachada_celosia.jpg", (-8.5, 13.5, Z_COCHERA + 1.55)),
@@ -919,7 +940,7 @@ def render_outputs():
 def main():
     clear_scene()
     configure_cycles(samples=96, res_x=3072, res_y=1536)
-    av.setup_photoreal_world_sky(sun_elev_deg=24.0, sun_rot_deg=228.0, sky_strength=0.28)
+    av.setup_photoreal_world_sky(sun_elev_deg=22.0, sun_rot_deg=228.0, sky_strength=0.30)
     av.setup_compositor_bloom()
     build_photoreal_scene()
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
