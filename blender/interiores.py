@@ -8,6 +8,7 @@ import math
 import random
 
 import bpy
+import bmesh
 from mathutils import Matrix, Vector
 
 import archviz_assets as av
@@ -258,6 +259,14 @@ def planta_alta():
     # Remate del plafón contra el muro del patio, donde quedaba una junta oscura
     for n, x0, x1, y0, y1 in (("a", 8.35, 8.72, 5.40, 9.83), ("b", 8.72, 8.88, 7.72, 9.83)):
         add_box("Remate_Plafon_" + n, (x1 - x0, y1 - y0, .014), ((x0 + x1) / 2, (y0 + y1) / 2, ZT - .009), M["stucco"])
+    # Corona de muros en el mismo plano que el plafón: caras duplicadas que se veían negras
+    for n in ("mesh-0", "mesh-1", "mesh-6", "mesh-7"):
+        o = bpy.data.objects[n]
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z > .9 and abs((o.matrix_world @ f.calc_center_median()).z - ZT) < .005], context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
     # Respaldo negro que asomaba junto al refrigerador
     back = bpy.data.objects["Cocina_Fondo_Juntas"]
     back.scale.x = .97

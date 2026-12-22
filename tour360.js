@@ -110,7 +110,7 @@ function initTour360() {
       label: "Vestíbulo",
       desc: "Llegada desde la cochera, con banca, espejo y percheros.",
       cam: [2.7, 9.85, 1.7],
-      look: [2.9, 4, 1.3],
+      look: [3.5, 11.9, 1.1],
       links: [
         ["cochera", "Salir a la cochera", [2.9, 11.6, 1.2]],
         ["studio", "Estudio", [4.6, 9.75, 1.2]],
@@ -361,7 +361,7 @@ function initTour360() {
   }
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(72, wrap.clientWidth / wrap.clientHeight, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(wrap.clientWidth < wrap.clientHeight ? 88 : 72, wrap.clientWidth / wrap.clientHeight, 0.1, 200);
   camera.position.set(0, 0, 0);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -381,7 +381,7 @@ function initTour360() {
 
   let currentIdx = 0;
   let { yaw, pitch } = aim(SCENES[0].cam, SCENES[0].look);
-  let fov = 72;
+  let fov = wrap.clientWidth < wrap.clientHeight ? 88 : 72;
   let autoPan = true;
   let isDragging = false;
   let lastPtr = { x: 0, y: 0 };

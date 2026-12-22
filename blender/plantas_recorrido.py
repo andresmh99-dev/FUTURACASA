@@ -54,8 +54,10 @@ def main():
         walls, furn = section(z, zf)
         if name == "pa":  # cochera y gimnasio están 77 cm más abajo
             furn = [s for s in furn if s[0][1] < 13.4] + [s for s in section(z, 0.0)[1] if s[0][1] >= 13.4]
+        ground = path(section(1.45, 9)[0]) if name == "az" else ""  # contorno de la casa bajo la azotea
         with open(os.path.join(OUT, f"planta-{name}.svg"), "w") as f:
             f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" fill="none" stroke-linecap="round">'
+                    f'<path stroke="#d9d4c9" stroke-width="13" d="{ground}"/>'
                     f'<path stroke="#a8a196" stroke-width="5" d="{path(furn)}"/><path stroke="#2b2a27" stroke-width="13" d="{path(walls)}"/></svg>')
         print("[Planta]", name, len(walls), len(furn), flush=True)
 
