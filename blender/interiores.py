@@ -187,6 +187,7 @@ def downlight(name, x, y, z, energy, sx=.7, sy=.7):
 def planta_alta():
     # El muro y la puerta fija de utilería cerraban el pasillo entre el acceso y la casa
     remove("Muro_Cierre_Pasillo", "Puerta_Pasillo")
+    move("Sofa_Brazo_R", (.008, -.012, .004))  # sus caras coincidían con la base del sofá
     # Vestíbulo: la hoja de la puerta también se ve por dentro
     add_box("Acceso_Hoja_int", (1.16, .03, 2.66), (2.94, 11.605, ZS + 1.34), M["wood"], bevel=.004)
     add_box("Acceso_Jal_int", (.03, .05, 1.2), (3.36, 11.565, ZS + 1.2), M["metal"])
