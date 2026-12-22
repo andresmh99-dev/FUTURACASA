@@ -6,6 +6,7 @@ Parte del modelo 1:1 del proyecto (casa_l8_mexico.blend, que NO se modifica) y a
   - Gimnasio con medio baño y bodega sobre la terraza vacía al fondo de la cochera
   - Escalera a la azotea, terraza con pérgola y asador, azotea verde y paneles solares
   - Patio con espejo de agua, muro verde y la escalera de la Lámina A-1
+  - Interiores completos según la A-1 (interiores.py)
   - Jardín exterior, banqueta y rampa de acceso
 
 Uso:
@@ -28,6 +29,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import archviz_assets as av
+import interiores
 import render_tour_360 as base
 from render_tour_360 import add_area_light, add_box, add_cyl, terrain_height
 
@@ -271,8 +273,8 @@ def tune_look():
     tint("Pasto_Base", (.80, .72, .80))
     tint("Pasto_3D_Brizna", (.80, .74, .85))
     # Bosque lejano: copas más densas y tonos apagados de encino y pino
-    for k, (n, c) in enumerate((("Asset_Distant_Pine", (.040, .062, .044)), ("Asset_Distant_Pine2", (.052, .074, .050)),
-                                ("Asset_Distant_Oak", (.072, .092, .052)), ("Asset_Distant_Autumn", (.090, .100, .060)))):
+    for k, (n, c) in enumerate((("Asset_Distant_Pine", (.075, .115, .078)), ("Asset_Distant_Pine2", (.095, .135, .088)),
+                                ("Asset_Distant_Oak", (.125, .160, .088)), ("Asset_Distant_Autumn", (.150, .165, .098)))):
         m = av.make_pbr_mat(f"Bosque_Lejano_{k}", c, 1.0)
         m.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0
         rng, bm = random.Random(300 + k), bmesh.new()
@@ -288,7 +290,7 @@ def tune_look():
         bm.free()
         me.materials.append(m)
         bpy.data.objects[n].data = me
-    hill = av.make_pbr_mat("Loma_Lejana", (.045, .064, .040), 1.0)
+    hill = av.make_pbr_mat("Loma_Lejana", (.085, .118, .072), 1.0)
     bpy.data.objects["Cordillera_Suave"].data.materials[0] = hill
     bpy.data.objects["Vialidad_Curva"].data.materials[0] = M["asphalt"]
 
@@ -517,8 +519,8 @@ def roof(agave, reed):
         span(f"Huerto_t{i}", 7.69, 8.66, y + .04, y + 1.31, ZR + .40, ZR + .43, M["soil"])
         for k in range(6):
             shrub(f"Huerto_v{i}{k}", 7.92 + (k % 2) * .5, y + .28 + (k // 2) * .40, ZR + .42, .17, .22 + .05 * i, 150, M["accent"] if i == 1 else None, .06, 40 + k + i * 9)
-    # Barandales de borde: calle y patio de servicio
-    for n, a, b in (("RailO", (2.2, 13.7), (2.2, 20.3)), ("RailN", (2.2, 20.45), (8.95, 20.45))):
+    # Barandales de borde: calle, lote 9 y vacío del patio de servicio
+    for n, a, b in (("RailO", (2.2, 13.7), (2.2, 20.3)), ("RailS", (2.2, 13.68), (9.03, 13.68)), ("RailN", (2.2, 20.45), (8.95, 20.45))):
         L = math.dist(a, b)
         c = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
         r = math.atan2(b[1] - a[1], b[0] - a[0])
@@ -640,7 +642,7 @@ def street(agave, reed):
         copy_of(src, f"FrenteSur_{i}", (x, y, terrain_height(x, y)), rng.uniform(0, 6), s)
     for i, (x, y, r) in enumerate(((3.4, -.45, .34), (9.6, -.5, .42), (10.3, -.35, .26))):
         av.add_craggy_boulder(f"RocaF_{i}", r, (x, y, terrain_height(x, y) + r * .3), M["rock"], (1.3, 1, .7), seed=50 + i)
-    for n, x, y, s, sd in (("Jac_Sur", 13.2, -.75, 1.12, 91), ("Jac_Pte", -.12, 6.6, 1.10, 97)):
+    for n, x, y, s, sd in (("Jac_Sur", 13.2, -.75, 1.12, 91), ("Jac_Pte", -.75, 6.6, .92, 97)):
         av.add_botanical_tree(n, (x, y, terrain_height(x, y) - .03), s, M["bark"], M["leaf_dark"], M["leaf_light"], M["jacaranda"], seed=sd, with_blossoms=True, leaf_density=.8)
     for i in range(4):
         y = 2 + i * 3.3
@@ -694,6 +696,7 @@ def main():
         roof(agave, reed)
         patio(agave, reed)
         street(agave, reed)
+        interiores.build(M)
         if os.environ.get("SAVE", "1") == "1":
             bpy.ops.wm.save_as_mainfile(filepath=DST, compress=True, copy=True)
     render()
