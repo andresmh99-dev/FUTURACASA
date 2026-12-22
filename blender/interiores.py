@@ -254,12 +254,10 @@ def planta_alta():
         bx("Serv_junta", -1.30 + i * .55 - .003, -1.30 + i * .55 + .003, .338, .343, 1.63, 2.24, "metal")
     bx("Serv_canasta", -.25, .10, .14, .48, .92, 1.12, "rug", .02)
     add_area_light("Luz_Servicio", (7.35, 11.55, ZS + 1.60), (0, 0, 0), 16, .20, 2.5, WARM)
-    # Junta oscura de la losa y respaldo negro que asomaba junto al refrigerador
-    for o in (o for o in bpy.data.objects if o.name.startswith("mesh-") and o.type == "MESH"):
-        dark = {i for i, m in enumerate(o.data.materials) if m and m.name == "Isla_Grafito"}
-        for f in o.data.polygons:
-            if f.material_index in dark and (o.matrix_world @ f.center).z > 2.5:
-                f.material_index = 0
+    # Remate del plafón contra el muro del patio, donde quedaba una junta oscura
+    for n, x0, x1, y0, y1 in (("a", 8.35, 8.72, 5.40, 9.83), ("b", 8.72, 8.88, 7.72, 9.83)):
+        add_box("Remate_Plafon_" + n, (x1 - x0, y1 - y0, .014), ((x0 + x1) / 2, (y0 + y1) / 2, ZT - .009), M["stucco"])
+    # Respaldo negro que asomaba junto al refrigerador
     back = bpy.data.objects["Cocina_Fondo_Juntas"]
     back.scale.x = .97
     back.location.x += .05

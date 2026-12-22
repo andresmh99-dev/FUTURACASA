@@ -194,6 +194,12 @@ def main():
         "Agave_Azul": ((0.24, 0.34, 0.29), 0.60, 0.0, 1.0, None, None),
         "Pasto_Ornamental": ((0.48, 0.42, 0.22), 0.80, 0.0, 1.0, None, None),
         "Flor_Jacaranda": ((0.44, 0.30, 0.68), 0.60, 0.0, 1.0, None, None),
+        "Ceramica_Blanca": ((0.90, 0.90, 0.88), 0.15, 0.0, 1.0, None, None),
+        "Ceramica_Interior": ((0.74, 0.74, 0.72), 0.25, 0.0, 1.0, None, None),
+        "Azulejo_Arena": ((0.62, 0.57, 0.50), 0.36, 0.0, 1.0, None, None),
+        "Azulejo_Grafito": ((0.20, 0.20, 0.20), 0.45, 0.0, 1.0, None, None),
+        "Tela_Azul": ((0.14, 0.20, 0.29), 0.90, 0.0, 1.0, None, None),
+        "Granos": ((0.52, 0.36, 0.18), 0.80, 0.0, 1.0, None, None),
         "Flor_Bugambilia": ((0.68, 0.10, 0.32), 0.60, 0.0, 1.0, None, None),
     }
     for mat in bpy.data.materials:
