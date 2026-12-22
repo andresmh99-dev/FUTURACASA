@@ -26,7 +26,7 @@ const SIDES = [
     pv: 4,
     rumbo: "N 59° 44' 21\" E",
     distancia: 15.07,
-    colindancia: "Calle Zacamixtle",
+    colindancia: "Calle Zacatepec",
   },
   {
     est: 4,
@@ -39,9 +39,9 @@ const SIDES = [
 
 // Niveles interiores aproximados dentro del polígono (en coordenadas relativas 0..1)
 const LEVELS = [
-  { label: "NIVEL 103.30", u: 0.44, v: 0.24 },
+  { label: "NIVEL 105.30", u: 0.44, v: 0.24 },
   { label: "NIVEL 103.14", u: 0.66, v: 0.67 },
-  { label: "NIVEL 102.87", u: 0.24, v: 0.76 },
+  { label: "NIVEL 103.07", u: 0.24, v: 0.76 },
 ];
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -418,6 +418,30 @@ const RENDERS = [
     src: "assets/galeria/PHOTO-2025-12-28-22-41-14.jpg",
     caption: "Fachada de Acceso con Celosía — Volumen monolítico blanco siguiendo la pendiente con celosía de madera vertical.",
   },
+  {
+    src: "assets/propuesta/aerea.jpg",
+    caption: "Propuesta, vista aérea — Cochera techada, gimnasio, terraza en azotea, azotea verde y paneles solares.",
+  },
+  {
+    src: "assets/propuesta/cochera.jpg",
+    caption: "Propuesta, cochera — Techo con plafón de madera, celosía corrediza y espacio para 2 autos.",
+  },
+  {
+    src: "assets/propuesta/gimnasio.jpg",
+    caption: "Propuesta, gimnasio — 27 m² con ventanal hacia el jardín y medio baño.",
+  },
+  {
+    src: "assets/propuesta/patio.jpg",
+    caption: "Propuesta, patio jardín — Espejo de agua, muro verde y escalera directa al gimnasio.",
+  },
+  {
+    src: "assets/propuesta/azotea.jpg",
+    caption: "Propuesta, terraza en azotea — Pérgola, sala exterior y barra con asador.",
+  },
+  {
+    src: "assets/propuesta/esquina.jpg",
+    caption: "Propuesta, esquina — Jardín exterior de bajo riego, banqueta y arbolado.",
+  },
 ];
 
 const lightbox = document.getElementById("lightbox");
@@ -482,4 +506,12 @@ document.querySelectorAll("[data-pdf]").forEach((btn) => {
     document.querySelectorAll("[data-pdf]").forEach((b) => b.classList.remove("is-active"));
     btn.classList.add("is-active");
   });
+});
+
+// ---------------------------------------------------------------------------
+// Comparador antes / después de la propuesta
+// ---------------------------------------------------------------------------
+const compareRange = document.getElementById("compare-range");
+compareRange?.addEventListener("input", () => {
+  compareRange.parentElement.style.setProperty("--split", `${compareRange.value}%`);
 });

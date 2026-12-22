@@ -1055,8 +1055,108 @@ tbody tr.is-active {
   color: var(--accent);
 }
 
+/* Propuesta de ampliación */
+.propuesta-lead {
+  max-width: 62ch;
+  margin: 0 0 1.5rem;
+  color: var(--ink-muted);
+}
+
+.compare {
+  margin: 0 0 1.25rem;
+  overflow: hidden;
+}
+
+.compare-stage {
+  --split: 50%;
+  position: relative;
+  aspect-ratio: 16 / 9;
+}
+
+.compare-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.compare-before {
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+}
+
+.compare-stage::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--split);
+  width: 3px;
+  margin-left: -1.5px;
+  background: #fff;
+  pointer-events: none;
+}
+
+.compare-stage input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.compare-stage:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.compare-tag {
+  position: absolute;
+  top: 0.9rem;
+  z-index: 1;
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+  background: rgba(23, 26, 31, 0.78);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.compare-tag-before {
+  left: 0.9rem;
+}
+
+.compare-tag-after {
+  right: 0.9rem;
+}
+
+.compare figcaption {
+  padding: 0.8rem 1.2rem;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.propuesta-grid .gallery-item:last-child {
+  grid-column: 1 / -1;
+}
+
+.propuesta-grid .gallery-item:last-child img {
+  height: 420px;
+}
+
+.propuesta-specs {
+  margin-top: 1.25rem;
+}
+
 /* Responsive */
 @media (max-width: 960px) {
+  .propuesta-grid .gallery-item:last-child img {
+    height: 290px;
+  }
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
