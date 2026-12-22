@@ -388,7 +388,12 @@
 <rect x="233.50" y="64.50" width="45.40" height="4.70" fill="#fff" stroke="#b4532a" stroke-width="0.35"/>
 <line x1="225.80" y1="96.00" x2="225.80" y2="65.00" stroke="#b4532a" stroke-width="1.0"/>
 <line x1="227.60" y1="127.50" x2="227.60" y2="96.00" stroke="#b4532a" stroke-width="1.0" stroke-dasharray="2 1"/>
-<rect x="301.50" y="101.50" width="7.50" height="17.00" fill="#fff" stroke="#b4532a" stroke-width="0.2"/>
+<line x1="295.85" y1="103.50" x2="295.85" y2="93.50" stroke="#fff" stroke-width="1.6"/>
+<line x1="294.00" y1="93.50" x2="294.00" y2="83.50" stroke="#b4532a" stroke-width="0.7"/>
+<line x1="296.80" y1="123.50" x2="308.40" y2="123.50" stroke="#fff" stroke-width="1.0"/>
+<line x1="308.40" y1="122.80" x2="320.00" y2="122.80" stroke="#3f8f86" stroke-width="0.5"/>
+<rect x="345.50" y="101.50" width="7.50" height="17.00" fill="#fff" stroke="#b4532a" stroke-width="0.2"/>
+<rect x="334.60" y="107.50" width="4.80" height="11.50" fill="#fff" stroke="#b4532a" stroke-width="0.2"/>
 <rect x="330.00" y="83.50" width="12.00" height="11.00" fill="none" stroke="#b4532a" stroke-width="0.25"/>
 <rect x="334.50" y="90.00" width="3.00" height="12.00" fill="#fff" stroke="#b4532a" stroke-width="0.2"/>
 <rect x="316.00" y="86.50" width="6.50" height="18.00" fill="none" stroke="#b4532a" stroke-width="0.2"/>
@@ -619,8 +624,8 @@
 <line x1="292.48" y1="205.29" x2="292.34" y2="205.29" stroke="#23272e" stroke-width="0.45"/>
 <text x="260.00" y="99.50" font-size="3.1" fill="#b4532a" font-weight="700" text-anchor="middle">Cochera techada · 2 autos</text>
 <text x="256.00" y="67.80" font-size="2.4" fill="#b4532a" font-weight="600" text-anchor="middle">Guardado</text>
-<text x="332.00" y="112.00" font-size="3.4" fill="#b4532a" font-weight="700" text-anchor="middle">Gimnasio</text>
-<text x="332.00" y="116.00" font-size="2.8" fill="#b4532a" font-weight="500" text-anchor="middle">27.2 m²</text>
+<text x="319.00" y="110.50" font-size="3.4" fill="#b4532a" font-weight="700" text-anchor="middle">Gimnasio</text>
+<text x="319.00" y="114.50" font-size="2.8" fill="#b4532a" font-weight="500" text-anchor="middle">27.2 m²</text>
 <text x="322.00" y="129.50" font-size="2.6" fill="#b4532a" font-weight="600" text-anchor="middle">Andador techado</text>
 <text x="343.50" y="70.00" font-size="2.6" fill="#b4532a" font-weight="600" text-anchor="middle">½ baño</text>
 <text x="320.50" y="71.00" font-size="2.5" fill="#b4532a" font-weight="600" text-anchor="middle">Bodega</text>

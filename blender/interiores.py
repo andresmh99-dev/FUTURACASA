@@ -386,8 +386,42 @@ def medio_bano_gym():
     downlight("Foco_MBG", 13.6, 19.75, ZC + 2.61, 46)
 
 
+def canceles_patio():
+    """Los canceles al patio pasan de una hoja a tres; la de en medio corre."""
+    for i in range(3):
+        o = bpy.data.objects[f"Vidrio_PB_{i}"]
+        ys = [(o.matrix_world @ v.co).y for v in o.data.vertices]
+        a, w = min(ys), (max(ys) - min(ys)) / 3
+        for k in range(3):
+            c = o.copy()
+            c.data = o.data.copy()
+            c.name = f"Vidrio_PB_{i}{'abc'[k]}"
+            bpy.context.scene.collection.objects.link(c)
+            c.scale.y /= 3
+            c.location.y = a + w * (k + .5)
+        bpy.data.objects.remove(o, do_unlink=True)
+
+
+def escalera_interior():
+    """El modelo traía dos escaleras encimadas. Queda la de la A-1 (baja hacia la calle Zacatepec), con huellas de madera."""
+    remove("Escalon_", "Esc_LED_")
+    z0, treads = -2.723, [(.67, 4.48, 5.69), (.79, 5.69, 5.99)] + [(.82 + .031 * i, 5.99 + .30 * i, 6.29 + .30 * i) for i in range(13)]
+    for i, (x, a, b) in enumerate(treads):
+        z = z0 + .17 * i + (.006 if i > 10 else 0) + (.02 if i > 12 else 0)
+        add_box(f"EscInt_{i}", (2.12 - x, b - a + .02, .025), ((x + 2.12) / 2, (a + b) / 2 - .01, z + .0125), M["wood"], bevel=.004)
+        if i % 3 == 1:
+            add_box(f"EscInt_LED_{i}", (2.0 - x, .012, .012), ((x + 2.12) / 2, a + .004, z - .012), M["led_soft"])
+    # Faltaban dos peldaños para llegar al nivel de la sala
+    for n, a, b, z in (("a", 9.89, 10.19, -.14), ("b", 10.19, 10.49, .005), ("c", 10.49, 11.25, ZS)):
+        if n != "a":
+            add_box(f"EscInt_Base_{n}", (.89, b - a, z + .14), (1.675, (a + b) / 2, (z - .14) / 2), M["stucco"])
+        add_box(f"EscInt_{n}", (.89, b - a + .02, .02), (1.675, (a + b) / 2 - .01, z + (.01 if n != "c" else -.004)), M["wood"], bevel=.004)
+
+
 def build(src):
     materials(src)
+    escalera_interior()
+    canceles_patio()
     planta_alta()
     planta_baja()
     medio_bano_gym()

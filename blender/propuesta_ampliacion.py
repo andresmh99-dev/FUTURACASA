@@ -47,6 +47,7 @@ GX0, GX1 = 9.05, 14.90           # gimnasio
 GY0, GY1 = 14.45, 19.10
 ST_X0, ST_N, ST_T, ST_Y0 = 7.90, 22, 0.28, 19.20   # escalera a azotea
 ST_X1 = ST_X0 + (ST_N - 1) * ST_T
+GD_Y0, GD_Y1, GD_H = 16.45, 17.45, 2.25          # puerta cochera -> gimnasio
 PS_X0, PS_X1, PS_N = 13.75, 14.88, 14               # escalera al patio (A-1)
 
 M = {}
@@ -320,9 +321,10 @@ def cochera():
         span(f"Guardado_{i}", 2.75 + i * .76, 3.49 + i * .76, 19.88, Y1, ZC + .15, ZC + 2.45, M["wood"], bevel=.006)
     span("Cargador_EV", 5.35, 5.60, Y0, Y0 + .10, ZC + 1.05, ZC + 1.45, M["black_glass"], bevel=.02)
     # Acceso principal donde lo ubica la A-1 y puerta del patio de servicio
-    span("Acceso_Marco", 2.30, 3.58, 11.62, 11.74, ZS, ZS + 2.75, M["metal"])
-    span("Acceso_Puerta", 2.36, 3.52, 11.72, 11.80, ZS, ZS + 2.68, M["wood"], bevel=.01)
-    span("Acceso_Jaladera", 2.50, 2.54, 11.80, 11.86, ZS + .6, ZS + 1.9, M["metal"])
+    for n, x0, x1, z0 in (("a", 2.30, 2.36, ZS), ("b", 3.52, 3.58, ZS), ("c", 2.36, 3.52, ZS + 2.68)):
+        span(f"Acceso_Marco_{n}", x0, x1, 11.62, 11.74, z0, ZS + 2.75, M["metal"])
+    span("Acceso_Puerta", 2.365, 3.515, 11.62, 11.80, ZS, ZS + 2.68, M["wood"], bevel=.01)
+    span("Acceso_Jaladera", 3.34, 3.38, 11.80, 11.86, ZS + .6, ZS + 1.9, M["metal"])
     add_area_light("Luz_Acceso", (2.95, 12.4, ZT - .1), (0, 0, 0), 60, .8, .8, (1, .82, .58))
     for i in range(12):
         add_box(f"Celosia_Servicio_{i}", (.05, .06, 2.45), (7.62 + i * .099, Y0 - .03, ZS + 1.23), M["wood"])
@@ -367,8 +369,17 @@ def stairs():
 
 def gym():
     span("Gim_Losa", 9.05, GX1, 12.95, GY1 + .08, ZT, ZR, M["stucco"])
-    span("Gim_Muro_Pte", 8.92, GX0, GY0, GY1 + .1, ZC, ZT, M["stucco"])
-    span("Gim_Muro_Nte", GX0, GX1, GY1, GY1 + .1, ZC, ZT, M["stucco"])
+    for n, y0, y1, z0 in (("S", GY0, GD_Y0, ZC), ("N", GD_Y1, GY1 + .1, ZC), ("D", GD_Y0, GD_Y1, ZC + GD_H)):
+        span(f"Gim_Muro_Pte_{n}", 8.92, GX0, y0, y1, z0, ZT, M["stucco"])
+    # Puerta corrediza hacia la cochera, a la vista y abierta
+    for n, y0, y1, z0, z1 in (("a", GD_Y0, GD_Y0 + .04, ZC, ZC + GD_H), ("b", GD_Y1 - .04, GD_Y1, ZC, ZC + GD_H),
+                              ("c", GD_Y0, GD_Y1, ZC + GD_H - .04, ZC + GD_H)):
+        span(f"Gim_Acceso_Marco_{n}", 8.905, GX0 + .015, y0, y1, z0, z1, M["metal"])
+    span("Gim_Acceso_Hoja", 8.845, 8.89, GD_Y1 - .02, GD_Y1 + 1.04, ZC + .015, ZC + GD_H + .05, M["wood"], bevel=.006)
+    span("Gim_Acceso_Jaladera", 8.815, 8.845, GD_Y1 + .06, GD_Y1 + .09, ZC + .75, ZC + 1.45, M["metal"])
+    span("Gim_Acceso_Riel", 8.85, 8.89, GD_Y0 - .05, GD_Y1 + 1.10, ZC + GD_H + .07, ZC + GD_H + .12, M["metal"])
+    for n, x0, x1, z0 in (("O", GX0, 13.87, ZC), ("E", 14.63, GX1, ZC), ("D", 13.87, 14.63, ZC + 2.22)):  # vano del medio baño
+        span(f"Gim_Muro_Nte_{n}", x0, x1, GY1, GY1 + .1, z0, ZT, M["stucco"])
     span("Gim_Piso", GX0, GX1, GY0, GY1, ZC, ZC + .025, M["rubber"])
     span("Andador_Piso", 8.92, GX1, 13.45, GY0, ZC, ZC + .02, M["paver"])
     for i in range(33):
@@ -376,8 +387,12 @@ def gym():
     for x in (10.3, 12.0, 13.7):
         span(f"Gim_LED_{x}", x - .025, x + .025, 13.7, 18.8, ZT - .062, ZT - .045, M["led_soft"])
         add_area_light(f"Luz_Gim_{x}", (x, 16.8, ZT - .09), (0, 0, 0), 150, .1, 4.2, (1, .90, .76))
-    # Cancel corredizo
-    span("Gim_Vidrio", GX0, GX1, GY0 - .006, GY0 + .006, ZC, ZT - .02, M["glass"])
+    # Cancel corredizo: la primera hoja se muestra abierta, detrás de la segunda
+    leaf = (GX1 - GX0 - .06) / 5
+    span("Gim_Vidrio", GX0 + .03 + leaf, GX1, GY0 - .006, GY0 + .006, ZC, ZT - .02, M["glass"])
+    span("Gim_Vidrio_Hoja", GX0 + .10 + leaf, GX0 + .10 + 2 * leaf, GY0 + .055, GY0 + .067, ZC + .06, ZT - .08, M["glass"])
+    for x in (GX0 + .10 + leaf, GX0 + .10 + 2 * leaf):
+        span("Gim_Hoja_Mang", x - .025, x + .025, GY0 + .045, GY0 + .08, ZC + .06, ZT - .08, M["metal"])
     for i in range(6):
         x = GX0 + .03 + i * (GX1 - GX0 - .06) / 5
         span(f"Gim_Mang_{i}", x - .03, x + .03, GY0 - .04, GY0 + .04, ZC, ZT - .02, M["metal"])
@@ -387,15 +402,15 @@ def gym():
     span("Gim_Espejo", 9.35, 13.55, GY1 - .02, GY1 - .005, ZC + .25, ZC + 2.45, M["mirror"])
     span("Gim_Pta_Bano", 13.85, 14.65, GY1 - .04, GY1 - .003, ZC + .02, ZC + 2.25, M["wood"], bevel=.006)
     f = ZC + .025
-    # Caminadora frente al jardín
-    span("Cam_banda", 9.55, 10.30, 14.95, 16.65, f + .06, f + .20, M["metal"], bevel=.03)
-    span("Camin_b2", 9.66, 10.19, 15.05, 16.60, f + .20, f + .207, M["tire"])
-    for x in (9.59, 10.26):
+    # Caminadora frente al jardín, del lado del lote 7 para dejar libres la puerta y el cancel
+    span("Cam_banda", 13.95, 14.70, 14.95, 16.65, f + .06, f + .20, M["metal"], bevel=.03)
+    span("Camin_b2", 14.06, 14.59, 15.05, 16.60, f + .20, f + .207, M["tire"])
+    for x in (13.99, 14.66):
         add_box("Camin_poste", (.05, .07, 1.15), (x, 15.08, f + .72), M["alum"], (-.12, 0, 0))
         span("Camin_brazo", x - .025, x + .025, 15.05, 15.65, f + .98, f + 1.02, M["metal"])
-    add_box("Camin_pant", (.74, .05, .36), (9.925, 14.99, f + 1.22), M["black_glass"], (-.35, 0, 0), bevel=.015)
+    add_box("Camin_pant", (.74, .05, .36), (14.325, 14.99, f + 1.22), M["black_glass"], (-.35, 0, 0), bevel=.015)
     # Bicicleta fija
-    bx, by = 11.15, 15.55
+    bx, by = 13.10, 15.55
     add_cyl("Bici_volante", .25, .05, (bx, by - .42, f + .34), M["metal"], (0, math.pi / 2, 0), 36)
     add_cyl("Bici_aro", .19, .055, (bx, by - .42, f + .34), M["alum"], (0, math.pi / 2, 0), 36)
     for y in (by - .62, by + .48):
@@ -434,7 +449,7 @@ def gym():
         span("Manc_pata", x - .03, x + .03, 18.60, 18.97, f, f + .80, M["metal"])
     # Zona de piso
     span("Tapete_Yoga", 11.0, 11.65, 16.35, 18.15, f, f + .008, M["olive"])
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=.32, location=(9.55, 17.6, f + .32))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=.32, location=(11.9, 14.95, f + .32))
     b = bpy.context.active_object
     b.name = "Pelota"
     b.data.polygons.foreach_set("use_smooth", [True] * len(b.data.polygons))
