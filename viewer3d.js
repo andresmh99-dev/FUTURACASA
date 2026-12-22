@@ -213,8 +213,8 @@ function initViewer() {
   bedLight2.position.set(6.4, 2.2, -9.5);
   scene.add(bedLight2);
 
-  // Plano de corte horizontal (Y = 0.5 .. 8.5 m)
-  const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 8.5);
+  // Plano de corte horizontal (Y = 0.5 .. 9.5 m)
+  const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 9.5);
 
   // Grupos por nivel para los botones Azotea / 1ª Planta / Sótano
   const layerMeshes = {
@@ -230,11 +230,22 @@ function initViewer() {
 
   if (statusEl) statusEl.textContent = "Cargando modelo 3D abierto 1:1 amueblado (.GLB)…";
 
+  // Dos modelos en el mismo sistema de coordenadas: proyecto A-1 y propuesta de ampliación
+  const MODELS = {
+    actual: { url: "assets/casa_l8_abierta.glb", file: "Casa_L8_M147_Modelo_Abierto_1a1.glb", label: "Modelo del proyecto A-1 cargado · 7 paradas" },
+    propuesta: { url: "assets/casa_l8_propuesta.glb", file: "Casa_L8_M147_Propuesta.glb", label: "Modelo de la propuesta de ampliación cargado · 7 paradas" },
+  };
   const loader = new GLTFLoader();
-  loader.load(
-    "assets/casa_l8_abierta.glb",
+  const loadedRoots = {};
+  const modelToggle = document.getElementById("model-toggle");
+  let activeModel = "actual";
+
+  const loadModel = (key) => loader.load(
+    MODELS[key].url,
     (gltf) => {
       const root = gltf.scene;
+      loadedRoots[key] = root;
+      Object.entries(loadedRoots).forEach(([k, r]) => { if (r) r.visible = k === activeModel; });
       scene.add(root);
       root.updateMatrixWorld(true);
 
@@ -250,7 +261,7 @@ function initViewer() {
           name.includes("Glass") ||
           name.includes("Vidrio");
         const isLeaf =
-          name.includes("leaf") || name.includes("blossom") || name.includes("Lavanda");
+          /leaf|blossom|Lavanda|Muro_Verde|Trepadora|Arbusto|Huerto_v|Agave|Reed|Frente|AzV_/.test(name);
 
         child.castShadow = !isGlass && !isTerrain;
         child.receiveShadow = !isGlass;
@@ -294,16 +305,36 @@ function initViewer() {
       });
 
       if (statusEl) {
-        statusEl.textContent = "Modelo 3D abierto 1:1 cargado (sincronizado con Recorrido 360°) · 7 paradas";
+        statusEl.textContent = MODELS[activeModel].label;
       }
+      Object.keys(layerMeshes).forEach((k) => layerMeshes[k].forEach((mesh) => { mesh.visible = layerVisible[k]; }));
     },
     undefined,
     (err) => {
-      console.error("Error cargando assets/casa_l8_abierta.glb:", err);
-      if (fallbackEl) fallbackEl.hidden = false;
+      console.error(`Error cargando ${MODELS[key].url}:`, err);
+      if (key === "actual" && fallbackEl) fallbackEl.hidden = false;
       if (statusEl) statusEl.textContent = "No se pudo cargar el modelo .GLB (requiere servidor HTTP/HTTPS)";
     }
   );
+  loadModel("actual");
+
+  modelToggle?.addEventListener("click", () => {
+    activeModel = activeModel === "actual" ? "propuesta" : "actual";
+    const isProposal = activeModel === "propuesta";
+    modelToggle.classList.toggle("is-active", isProposal);
+    modelToggle.setAttribute("aria-pressed", String(isProposal));
+    if (isProposal && !("propuesta" in loadedRoots)) {
+      loadedRoots.propuesta = null; // evita una segunda descarga mientras carga
+      if (statusEl) statusEl.textContent = "Cargando la propuesta de ampliación…";
+      loadModel("propuesta");
+    } else if (statusEl && loadedRoots[activeModel]) {
+      statusEl.textContent = MODELS[activeModel].label;
+    }
+    // El modelo anterior sigue visible hasta que el nuevo termine de cargar
+    Object.entries(loadedRoots).forEach(([key, root]) => {
+      if (root) root.visible = key === activeModel || !loadedRoots[activeModel];
+    });
+  });
 
   // Toggles de niveles arquitectónicos (Azotea, 1ª Planta, Sótano)
   document.querySelectorAll("[data-layer]").forEach((btn) => {
@@ -317,11 +348,11 @@ function initViewer() {
       btn.classList.toggle("is-active", layerVisible[key]);
       // Si ocultan Azotea, ajustar clipPlane a 6.05 m para abrir también el techo real de mesh-0!
       if (key === "azotea" && clipSlider) {
-        const targetClip = layerVisible.azotea ? 8.5 : 5.95;
+        const targetClip = layerVisible.azotea ? 9.5 : 5.95;
         clipSlider.value = String(targetClip);
         clipPlane.constant = targetClip;
         if (clipValueEl) {
-          clipValueEl.textContent = targetClip >= 8.4 ? "Completo" : `Corte ${targetClip.toFixed(1)} m`;
+          clipValueEl.textContent = targetClip >= 9.4 ? "Completo" : `Corte ${targetClip.toFixed(1)} m`;
         }
       }
     });
@@ -330,10 +361,10 @@ function initViewer() {
   // Descargar directamente el modelo abierto 1:1 (.GLB exportado desde Blender 5.3)
   exportGlbBtn?.addEventListener("click", () => {
     const a = document.createElement("a");
-    a.href = "assets/casa_l8_abierta.glb";
-    a.download = "Casa_L8_M147_Modelo_Abierto_1a1.glb";
+    a.href = MODELS[activeModel].url;
+    a.download = MODELS[activeModel].file;
     a.click();
-    if (statusEl) statusEl.textContent = "Descargando Casa_L8_M147_Modelo_Abierto_1a1.glb (6.3 MB)";
+    if (statusEl) statusEl.textContent = `Descargando ${MODELS[activeModel].file}`;
   });
 
   // Estado de recorrido y caminar
@@ -510,7 +541,7 @@ function initViewer() {
       const val = parseFloat(clipSlider.value);
       clipPlane.constant = val;
       if (clipValueEl) {
-        clipValueEl.textContent = val >= 8.4 ? "Completo" : `Corte ${val.toFixed(1)} m`;
+        clipValueEl.textContent = val >= 9.4 ? "Completo" : `Corte ${val.toFixed(1)} m`;
       }
     };
     clipSlider.addEventListener("input", updateClip);

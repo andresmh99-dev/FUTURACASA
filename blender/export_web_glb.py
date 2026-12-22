@@ -14,8 +14,10 @@ from mathutils import Vector
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
-BLEND_PATH = os.path.join(SCRIPT_DIR, "casa_l8_mexico.blend")
-OUT_GLB = os.path.join(PROJECT_ROOT, "assets", "casa_l8_abierta.glb")
+# VARIANTE=propuesta exporta la ampliación; por omisión, el proyecto A-1
+PROPUESTA = os.environ.get("VARIANTE") == "propuesta"
+BLEND_PATH = os.path.join(SCRIPT_DIR, "casa_l8_propuesta.blend" if PROPUESTA else "casa_l8_mexico.blend")
+OUT_GLB = os.path.join(PROJECT_ROOT, "assets", "casa_l8_propuesta.glb" if PROPUESTA else "casa_l8_abierta.glb")
 
 Z_SHIFT = 3.093  # Sube Z_PATIO (-3.093) a Z = 0.000 (Three.js Y = 0.0)
 
@@ -115,6 +117,13 @@ def main():
                 bmesh.ops.delete(bm, geom=to_del, context="FACES")
             bm.to_mesh(obj.data)
             bm.free()
+        elif obj.name.startswith(("Muro_Verde", "Trepadora_E", "ArbustoP", "Huerto_v")):
+            # Follaje de la propuesta: conservar 1 de cada 4 hojas (3 caras por hoja)
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            bmesh.ops.delete(bm, geom=[f for i, f in enumerate(bm.faces) if (i // 3) % 4], context="FACES")
+            bm.to_mesh(obj.data)
+            bm.free()
         elif obj.name == "Terreno_Lomas":
             # Recortar terreno lejano a radio 48 m para una maqueta compacta y limpia
             bm = bmesh.new()
@@ -169,6 +178,29 @@ def main():
         "Lavanda": ((0.34, 0.20, 0.50), 0.85, 0.0, 1.0, None, None),
         "LED_Calido": ((1.0, 0.90, 0.68), 0.30, 0.0, 1.0, (1.0, 0.80, 0.44), None),
         "LED_Suave": ((1.0, 0.92, 0.76), 0.30, 0.0, 1.0, (1.0, 0.84, 0.52), None),
+        "Acero_Corten": ((0.34, 0.15, 0.07), 0.82, 0.2, 1.0, None, None),
+        "Concreto_Banqueta": ((0.55, 0.54, 0.51), 0.88, 0.0, 1.0, None, None),
+        "Caucho_Gimnasio": ((0.12, 0.125, 0.13), 0.85, 0.0, 1.0, None, None),
+        "Espejo": ((0.90, 0.91, 0.92), 0.04, 1.0, 1.0, None, None),
+        "Agua_Espejo": ((0.08, 0.16, 0.18), 0.06, 0.0, 1.0, None, None),
+        "Tierra": ((0.14, 0.10, 0.07), 0.96, 0.0, 1.0, None, None),
+        "Panel_Solar": ((0.03, 0.05, 0.11), 0.15, 0.2, 1.0, None, None),
+        "Auto_Grafito": ((0.12, 0.13, 0.15), 0.30, 0.6, 1.0, None, None),
+        "Auto_Blanco": ((0.80, 0.80, 0.78), 0.30, 0.1, 1.0, None, None),
+        "Llanta": ((0.04, 0.04, 0.042), 0.85, 0.0, 1.0, None, None),
+        "Acento_Barro": ((0.55, 0.24, 0.13), 0.60, 0.0, 1.0, None, None),
+        "Madera_Terraza": ((0.30, 0.21, 0.14), 0.62, 0.0, 1.0, None, None),
+        "Asfalto": ((0.24, 0.24, 0.235), 0.90, 0.0, 1.0, None, None),
+        "Agave_Azul": ((0.24, 0.34, 0.29), 0.60, 0.0, 1.0, None, None),
+        "Pasto_Ornamental": ((0.48, 0.42, 0.22), 0.80, 0.0, 1.0, None, None),
+        "Flor_Jacaranda": ((0.44, 0.30, 0.68), 0.60, 0.0, 1.0, None, None),
+        "Ceramica_Blanca": ((0.90, 0.90, 0.88), 0.15, 0.0, 1.0, None, None),
+        "Ceramica_Interior": ((0.74, 0.74, 0.72), 0.25, 0.0, 1.0, None, None),
+        "Azulejo_Arena": ((0.62, 0.57, 0.50), 0.36, 0.0, 1.0, None, None),
+        "Azulejo_Grafito": ((0.20, 0.20, 0.20), 0.45, 0.0, 1.0, None, None),
+        "Tela_Azul": ((0.14, 0.20, 0.29), 0.90, 0.0, 1.0, None, None),
+        "Granos": ((0.52, 0.36, 0.18), 0.80, 0.0, 1.0, None, None),
+        "Flor_Bugambilia": ((0.68, 0.10, 0.32), 0.60, 0.0, 1.0, None, None),
     }
     for mat in bpy.data.materials:
         if mat.name in mat_map:
