@@ -96,7 +96,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 color;
   uniform float rough, metal, alpha, glow, grain;
   uniform sampler2D envIn, envOut, map;
-  uniform float inside, envGain;
+  uniform float inside, envGain, libre;
   varying vec3 vLuz, vNormalW, vPos;
   varying vec2 vUv;
 
@@ -114,6 +114,9 @@ const fragmentShader = /* glsl */ `
   }
   void main() {
     vec3 v = normalize(cameraPosition - vPos), n = normalize(vNormalW);
+    #ifdef PLANO
+      n = normalize(cross(dFdx(vPos), dFdy(vPos))); // caras planas: sin ondas en los reflejos
+    #endif
     if (dot(n, v) < 0.0) n = -n;
     vec3 base = color;
     #ifdef CON_TEXTURA
@@ -127,11 +130,16 @@ const fragmentShader = /* glsl */ `
       base *= mix(0.55 + 0.6 * noise(vPos * grain) + 0.35 * noise(vPos * grain * 0.13), 1.0, far * 0.8);
     #elif GRANO == 3 // microcemento
       base *= 0.95 + 0.10 * noise(vPos * 1.7) * noise(vPos * 6.0 + 4.0);
+    #elif GRANO == 4 // mármol: vetas cálidas
+      vec3 m = vPos * 2.1 + 1.6 * vec3(noise(vPos * 2.4), noise(vPos * 2.4 + 9.0), noise(vPos * 2.4 + 17.0)) + 0.35 * noise(vPos * 11.0);
+      float vein = 1.0 - smoothstep(0.02, 0.085, abs(noise(m * 2.2) - 0.5));
+      base = mix(vec3(0.86, 0.845, 0.82), vec3(0.33, 0.28, 0.22), vein * (0.6 + 0.4 * noise(vPos * 5.0)));
     #endif
     float nv = max(dot(n, v), 0.0);
     vec3 f0 = mix(vec3(0.04), base, metal);
     vec3 f = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);
-    float shade = metal > 0.5 ? 1.0 : clamp(dot(vLuz, vec3(0.3333)) * 0.22, 0.0, 1.0);
+    float shade = clamp(dot(vLuz, vec3(0.3333)) * (metal > 0.5 ? 0.4 : 0.22), 0.0, 1.0);
+    if (libre > 0.5) shade = 1.0;
     vec3 spec = env(reflect(-v, n), 1.0 + rough * 7.0 + metal * 2.0) * f * shade * (1.0 - rough * 0.55);
     vec3 c = base * (1.0 - metal) * vLuz + spec + base * glow;
     gl_FragColor = vec4(c, alpha + (1.0 - alpha) * f.r * step(alpha, 0.99));
@@ -139,33 +147,36 @@ const fragmentShader = /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
+const FLAT = /^(Aluminio|Vidrio_Negro|Espejo)/;
 const WOOD = /^Madera/;
 const GROUND = { Pasto_Base: 34, Asfalto: 60, Grava_Patio: 48, Tierra: 40, Concreto_Banqueta: 24, Andador_Concreto: 22 };
 
 // Hojas y vidrios se ven por los dos lados; el resto, solo por el que tiene luz
-const twoSided = (key) => /^(Vidrio_Arch|Follaje|Flor|Agave|Pasto_Orn|Lavanda|Cortina|Corteza)/.test(key);
+const twoSided = (key) => /^(Vidrio_Arch|Follaje|Flor|Agave|Pasto_Orn|Lavanda|Cortina|Corteza|Rattan|Espejo)/.test(key);
 
 function makeMaterial(m, shared, textures) {
   const key = m.nombre.split(".")[0];
   const glass = key === "Vidrio_ArchViz";
-  const grano = WOOD.test(key) ? 1 : GROUND[key] ? 2 : key === "Piso_Microcemento" ? 3 : 0;
+  const grano = WOOD.test(key) ? 1 : GROUND[key] ? 2 : key === "Piso_Microcemento" ? 3 : key.startsWith("Marmol") ? 4 : 0;
   const k = 1 / Math.max(0.02, 1 - m.metal); // el color horneado de un metal viene atenuado
+  const photo = key.startsWith("Cuadro") && m.textura;
   const mat = new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
-    defines: { GRANO: grano, ...(m.textura ? { CON_TEXTURA: 1 } : {}) },
+    defines: { GRANO: grano, ...(photo ? { CON_TEXTURA: 1 } : {}), ...(FLAT.test(key) ? { PLANO: 1 } : {}) },
     side: twoSided(key) ? THREE.DoubleSide : THREE.FrontSide,
     transparent: glass,
     depthWrite: !glass,
     uniforms: {
       ...shared,
-      color: { value: glass ? new THREE.Vector3(0.5, 0.6, 0.62) : new THREE.Vector3(...m.color.map((c) => Math.min(0.95, c * k))) },
+      color: { value: glass ? new THREE.Vector3(0.5, 0.6, 0.62) : key === "Espejo" ? new THREE.Vector3(0.6, 0.6, 0.6) : new THREE.Vector3(...m.color.map((c) => Math.min(0.95, c * k))) },
       rough: { value: glass ? 0.02 : m.rugosidad },
       metal: { value: m.metal },
       alpha: { value: glass ? 0.07 : 1 },
+      libre: { value: /^(Espejo|Cromo|Vidrio_ArchViz)/.test(key) ? 1 : 0 },
       glow: { value: key.startsWith("LED") ? 9 : 0 },
       grain: { value: GROUND[key] || 1 },
-      map: { value: m.textura ? textures(m.textura) : null },
+      map: { value: photo ? textures(m.textura) : null },
     },
   });
   return mat;
@@ -185,6 +196,18 @@ function installToneMapping() {
     }`
   );
 }
+
+const MIRROR = {
+  name: "Espejo",
+  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
+  vertexShader: "uniform mat4 textureMatrix; varying vec4 vUv; void main() { vUv = textureMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec4 vUv;
+    void main() {
+      gl_FragColor = vec4(texture2DProj(tDiffuse, vUv).rgb * vec3(0.90, 0.92, 0.92), 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+};
 
 // ------------------------------------------------------------------ piso
 class Floor {
@@ -361,7 +384,7 @@ async function start() {
   const box = { min: new THREE.Vector3(...meta.min), max: new THREE.Vector3(...meta.max) };
   box.size = box.max.clone().sub(box.min);
   const textures = (file) => picture(`assets/caminata/${file}`, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 });
-  const mats = meta.materiales.map((m) => (m.nombre === "Espejo" ? null : makeMaterial(m, shared, textures)));
+  const mats = meta.materiales.map((m) => makeMaterial(m, shared, textures));
   const house = new THREE.Group();
   scene.add(house);
   const doors = meta.puertas.map((d) => {
@@ -375,7 +398,6 @@ async function start() {
     return { ...d, pivot, body, open: 0 };
   });
   for (const t of meta.tramos) {
-    if (!mats[t.material]) continue;
     const mesh = new THREE.Mesh(buildGeometry(raw, t, box), mats[t.material]);
     mesh.position.copy(box.min);
     mesh.scale.copy(box.size);
@@ -385,7 +407,7 @@ async function start() {
 
   // Espejos de verdad, solo el que está cerca
   const mirrors = meta.espejos.map((m) => {
-    const r = new Reflector(new THREE.PlaneGeometry(m.w, m.h), { textureWidth: touch ? 512 : 1024, textureHeight: touch ? 512 : 1024, color: 0xf2f4f4 });
+    const r = new Reflector(new THREE.PlaneGeometry(m.w, m.h), { textureWidth: touch ? 512 : 1024, textureHeight: touch ? 512 : 1024, shader: MIRROR });
     r.position.set(...m.c);
     r.up.set(0, 0, 1);
     r.lookAt(m.c[0] + m.n[0], m.c[1] + m.n[1], m.c[2]);
@@ -708,7 +730,7 @@ async function start() {
 
   // Exposición de los renders: más luz adentro que afuera
   const OUTDOOR = new Set(["esquina", "frente", "patio", "terraza_patio", "azotea", "azotea_verde", "andador"]);
-  const EXPO = { esquina: -1.95, frente: -1.95, patio: -1.5, terraza_patio: -1.5, azotea: -1.9, azotea_verde: -1.95 };
+  const EXPO = { esquina: -1.95, frente: -1.95, patio: -1.45, terraza_patio: -1.45, azotea: -1.9, azotea_verde: -1.95 };
   let expo = null;
   function updateLight(dt) {
     let sum = 0;
@@ -718,7 +740,7 @@ async function start() {
       const d = Math.hypot(s.cam[0] - pos.x, s.cam[1] - pos.y, 4 * (s.cam[2] - EYE - pos.z));
       const w = 1 / (0.05 + d ** 4);
       sum += w;
-      e += w * (EXPO[s.id] ?? -1.6);
+      e += w * (EXPO[s.id] ?? -1.5);
       inside += w * (OUTDOOR.has(s.id) ? 0 : 1);
     }
     const k = expo === null ? 1 : Math.min(1, dt * 2.5);

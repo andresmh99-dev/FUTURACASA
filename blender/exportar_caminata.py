@@ -7,7 +7,7 @@ color del material. Así se ve parecido a los renders y corre bien en un celular
   casa.bin        geometría comprimida (zlib)
   casa.json       materiales, puertas y tabla de contenido de casa.bin
   horizonte.jpg   cielo y bosque alrededor de la casa (PASO=horizonte)
-  *.jpg           mármol y cuadros
+  *.jpg           cuadros
 
 Uso: python blender/exportar_caminata.py   (SAMPLES=96; PASO=casa|horizonte, por omisión ambos)
 """
@@ -172,17 +172,18 @@ def promediar(key, val):
     """Promedia las esquinas que comparten punto y normal: quita ruido y une triángulos vecinos."""
     _, inv = np.unique(key, axis=0, return_inverse=True)
     inv = inv.ravel()
-    n = np.bincount(inv)
-    return np.stack([np.bincount(inv, val[:, i]) / n for i in range(3)], 1), inv
+    w = np.clip(val.mean(1) / .05, .001, 1)  # una esquina tapada por otra cara no oscurece a sus vecinas
+    n = np.bincount(inv, w)
+    return np.stack([np.bincount(inv, val[:, i] * w) / n for i in range(3)], 1), inv
 
 
 def suavizar(pt, inv, tri, rounds=2):
     """Suaviza la luz entre vértices vecinos de una misma superficie."""
     a = inv[tri][:, [0, 1, 2, 1, 2, 0]].ravel()
     b = inv[tri][:, [1, 2, 0, 0, 1, 2]].ravel()
-    n = np.bincount(a, minlength=len(pt))
     for _ in range(rounds):
-        nb = np.stack([np.bincount(a, pt[b, i], len(pt)) for i in range(3)], 1) / np.maximum(n, 1)[:, None]
+        w = np.clip(pt.mean(1) / .05, .001, 1)[b]
+        nb = np.stack([np.bincount(a, pt[b, i] * w, len(pt)) for i in range(3)], 1) / np.maximum(np.bincount(a, w, len(pt)), 1e-6)[:, None]
         pt = pt * .5 + nb * .5
     return pt
 
@@ -216,7 +217,7 @@ def casa():
     bpy.context.view_layer.update()
     mirrors = espejos()
     src = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render]
-    muros, piezas = ([o for o in src if (o.name.startswith("mesh-") or "Cuadro" in o.name) == k] for k in (True, False))
+    muros, piezas = ([o for o in src if (o.name.startswith("mesh-") or "Cuadro" in o.name or any(m and m.name == "Rattan_Tejido" for m in o.data.materials)) == k] for k in (True, False))
     resto = juntar(piezas)
     arq = juntar(muros, resto)
     n = int(os.environ.get("SAMPLES", "96"))
@@ -264,11 +265,11 @@ def casa():
         for k in range(len(PUERTAS) + 1):
             f = (mat == i) & (piece == k)
             if n not in SIN_LUZ and k == 0:
-                f &= lum > .004
+                f &= lum > .015
             if not f.any():
                 continue
             r = rec[np.repeat(f, 3)]
-            if "Marmol" not in n and "Cuadro" not in n:
+            if "Cuadro" not in n:
                 r["uv"] = 0
             u, ix = np.unique(r, return_inverse=True)
             ix = ix.ravel().reshape(-1, 3).astype("<u4")
@@ -290,11 +291,9 @@ def casa():
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "casa.bin"), "wb") as f:
         f.write(zlib.compress(raw, 9))
-    web.make_marble_image()
     for n, m in ((n, m) for n, m in zip(names, mats) if "Cuadro" in n):
         img = next(x.image for x in m.node_tree.nodes if x.type == "TEX_IMAGE")
         guardar(img, n)
-    guardar(bpy.data.images["Web_Calacatta_Img"], "Marmol_Calacatta")
     for m in meta["materiales"]:
         t = os.path.join(OUT, m["nombre"].split(".")[0] + ".jpg")
         if os.path.exists(t):
