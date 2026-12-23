@@ -20,6 +20,16 @@ Expediente digital interactivo y repositorio abierto para el proyecto residencia
 | 3 → 4 | N 59° 44' 21" E | 15.07 | 4 | 276,473.544 | 2,178,444.557 | Calle Zacatepec |
 | 4 → 1 | N 30° 15' 39" W | 20.00 | 1 | 276,463.465 | 2,178,461.832 | Lote 7 |
 
+## Casa nueva desde cero (anteproyecto N-1)
+
+Opción alterna para comparar con la casa actual: estructura de acero y tres contenedores de 20 pies high cube, dibujada sobre el topográfico. No modifica la A-1 ni la propuesta P-1, y todavía no aparece en el sitio.
+
+```bash
+pip install bpy==5.3.1 shapely
+python blender/casa_nueva.py       # revisa medidas y dibuja plantas y corte (assets/casa-nueva/*.svg)
+python blender/casa_nueva_3d.py    # vistas (SHOTS=aerea,esquina,jardin,terraza)
+```
+
 ## Estructura del repositorio
 
 ```text

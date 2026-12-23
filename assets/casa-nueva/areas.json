@@ -1,0 +1,31 @@
+{
+ "recintos": {
+  "Sala": 23.5,
+  "Comedor y cocina": 29.1,
+  "Vestíbulo": 13.2,
+  "Medio baño": 2.2,
+  "Despensa": 2.6,
+  "Cochera": 27.3,
+  "Estudio": 9.5,
+  "Baño del gimnasio": 3.4,
+  "Gimnasio": 27.4,
+  "Recámara principal": 21.4,
+  "Vestidor": 6.7,
+  "Baño principal": 4.9,
+  "Recámara 2": 15.9,
+  "Recámara 3": 16.2,
+  "Baño compartido": 5.2,
+  "Lavado": 4.8,
+  "Sala familiar": 15.4
+ },
+ "totales": {
+  "lote": 281.3,
+  "planta_baja": 114.4,
+  "contenedores": 44.4,
+  "planta_alta": 118.7,
+  "terraza": 44.3,
+  "jardin": 66.2,
+  "desplante": 169.2,
+  "construccion": 277.4
+ }
+}
