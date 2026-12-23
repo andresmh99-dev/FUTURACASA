@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Recorrido a pie · Casa Lote 8</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Camina por toda la casa con la ampliación propuesta: cochera, gimnasio, planta alta, recámaras, patio y azotea.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="caminar.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="caminar-stage" class="stage" aria-label="Recorrido a pie de la casa">
+    <div class="barra barra-arriba">
+      <a class="boton" id="caminar-volver" href="index.html#recorrido-360" aria-label="Volver al sitio">←</a>
+      <strong class="lugar" id="caminar-lugar" aria-live="polite">Frente y acceso</strong>
+      <span class="espacio"></span>
+      <button type="button" class="boton" id="caminar-guia" aria-pressed="false">▶ Paseo guiado</button>
+      <button type="button" class="boton" id="caminar-ir" aria-expanded="false" aria-controls="caminar-menu">Ir a…</button>
+      <button type="button" class="boton is-active" id="caminar-mapa-btn" aria-pressed="true">Mapa</button>
+      <button type="button" class="boton" id="caminar-completa" aria-label="Pantalla completa">⛶</button>
+    </div>
+    <nav class="menu" id="caminar-menu" aria-label="Espacios de la casa" hidden></nav>
+    <div class="mapa" id="caminar-mapa">
+      <img id="caminar-mapa-plano" src="assets/recorrido/planta-pa.svg" alt="Planta del nivel actual">
+      <span class="yo" id="caminar-yo"></span>
+    </div>
+    <div class="palanca" id="caminar-palanca" aria-label="Palanca para caminar" hidden><span></span></div>
+    <p class="ayuda" id="caminar-ayuda"></p>
+    <div class="carga" id="caminar-carga">
+      <p id="caminar-carga-texto">Abriendo la casa…</p>
+      <div class="pista"><span id="caminar-barra"></span></div>
+    </div>
+  </main>
+  <script type="module" src="caminar.js"></script>
+</body>
+</html>

@@ -4,7 +4,8 @@ Expediente digital interactivo y repositorio abierto para el proyecto residencia
 
 ## Qué incluye este sitio
 - **Propuesta de ampliación (anteproyecto P-1)**: cochera techada, gimnasio, terraza en azotea, azotea verde y jardines, con 6 renders, comparador antes/después y plantas 1:100. El proyecto A-1 original no se modifica.
-- **Recorrido 360° de toda la casa con la ampliación**: 23 paradas equirectangulares (`3072×1536`, Blender 5 Cycles), una por espacio, agrupadas por nivel (calle, acceso y planta alta, planta baja y patio, azotea), con puntos para pasar de un cuarto a otro, mapa de ubicación y modo guiado. Los baños, el vestidor, la sala TV, la alacena y la lavandería se amueblaron según la Lámina A-1.
+- **Recorrido 360° de toda la casa con la ampliación**: 25 paradas equirectangulares (`3072×1536`, Blender 5 Cycles), una por espacio, agrupadas por nivel (calle, acceso y planta alta, planta baja y patio, azotea), con puntos para pasar de un cuarto a otro, mapa de ubicación y modo guiado. Los baños, el vestidor, la sala TV, la alacena y la lavandería se amueblaron según la Lámina A-1.
+- **Recorrido a pie (`caminar.html`)**: se camina por la casa con teclado, palanca táctil o tocando el piso. Respeta muros, muebles y escaleras, abre puertas al acercarse y tiene paseo guiado. La luz se calcula antes en Cycles y se guarda por vértice.
 - **Maqueta 3D Interactiva abierta (Three.js)**: visor WebGL con 7 paradas guiadas, modo *Caminar dentro* (`WASD` / flechas / cruceta móvil), toggles por nivel (*Azotea*, *1ª Planta*, *Sótano*), corte horizontal y **exportación directa a `.GLB`** (formato abierto).
 - **Galería de 5 Renders Arquitectónicos** con visor Lightbox a pantalla completa.
 - **Poligonal Topográfica Interactiva (SVG a escala real desde UTM)** sincronizada con el **Cuadro de Construcción** (`281.30 m²`, perímetro `68.23 m`).
@@ -27,6 +28,8 @@ Expediente digital interactivo y repositorio abierto para el proyecto residencia
 ├── styles.css                                  # Estilos arquitectónicos y diseño responsive
 ├── app.js                                      # Poligonal SVG UTM, lightbox y selector dual PDF
 ├── tour360.js                                  # Visor 360°: paradas, niveles, mapa y modo guiado
+├── recorrido-datos.js                          # Paradas y niveles que comparten los dos recorridos
+├── caminar.html, caminar.css, caminar.js       # Recorrido a pie
 ├── casa-l8-model.js                            # Modelo 3D paramétrico abierto
 ├── viewer3d.js                                 # Visor 3D interactivo, caminar libre y exportador .GLB
 ├── .nojekyll                                   # Desactiva Jekyll en GitHub Pages
@@ -55,8 +58,11 @@ Expediente digital interactivo y repositorio abierto para el proyecto residencia
 pip install bpy==5.3.1                      # o usar Blender 5.3 con --background --python
 python blender/propuesta_ampliacion.py      # renders y casa_l8_propuesta.blend
 python blender/planos_propuesta.py          # plantas en SVG
-python blender/recorrido_360.py             # las 23 vistas del recorrido (assets/recorrido)
+python blender/recorrido_360.py             # las 25 vistas del recorrido (assets/recorrido)
 python blender/plantas_recorrido.py         # mini plantas del mapa del recorrido
+python blender/mapa_caminata.py             # piso transitable del recorrido a pie (assets/caminata.json)
+python blender/exportar_caminata.py         # modelo con luz calculada (assets/caminata)
+VARIANTE=propuesta python blender/export_web_glb.py  # maqueta 3D de la propuesta
 ```
 
 El `.blend` original (`casa_l8_mexico.blend`) solo se lee. Con `SHOTS=cochera RES=640x360 SAMPLES=20` se obtiene una vista de prueba.

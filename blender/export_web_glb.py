@@ -65,16 +65,15 @@ def simplify_mat_for_gltf(mat, base_col, roughness=0.75, metallic=0.0, alpha=1.0
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
 
-def main():
-    bpy.ops.wm.open_mainfile(filepath=BLEND_PATH)
-
+def aligerar(conservar_luces=False, hojas=1):
+    """Quita lo que no se ve en la web y reduce follaje, césped y terreno lejano."""
     # 1. Quitar cámaras, luces, prototipos ocultos y objetos demasiado lejanos o densos para WebGL
     remove_prefixes = (
         "Asset_", "Zona_Pasto_3D", "Borde_Pasto_Casa", "Cordillera_Suave",
         "Cam_", "Luz_", "Arb_", "Pasto_Patio_3D"
     )
     for obj in list(bpy.data.objects):
-        if obj.type in ("CAMERA", "LIGHT"):
+        if obj.type == "CAMERA" or (obj.type == "LIGHT" and not conservar_luces):
             bpy.data.objects.remove(obj, do_unlink=True)
             continue
         if obj.name.startswith("Arb_") and ("spot" in obj.name):
@@ -107,21 +106,21 @@ def main():
             # Mantener copa frondosa pero ligera (15% de las 10,000 hojas -> ~1,500 hojas por árbol, súper fluido en WebGL!)
             bm = bmesh.new()
             bm.from_mesh(obj.data)
-            # Cada hoja tiene 3 caras; conservar 1 de cada 5 hojas
+            # Cada hoja tiene 3 caras; conservar `hojas` de cada 5
             faces = list(bm.faces)
             to_del = []
             for idx, f in enumerate(faces):
-                if (idx // 3) % 5 != 0:
+                if (idx // 3) % 5 >= hojas:
                     to_del.append(f)
             if to_del:
                 bmesh.ops.delete(bm, geom=to_del, context="FACES")
             bm.to_mesh(obj.data)
             bm.free()
         elif obj.name.startswith(("Muro_Verde", "Trepadora_E", "ArbustoP", "Huerto_v")):
-            # Follaje de la propuesta: conservar 1 de cada 4 hojas (3 caras por hoja)
+            # Follaje de la propuesta: conservar `hojas` de cada 4 (3 caras por hoja)
             bm = bmesh.new()
             bm.from_mesh(obj.data)
-            bmesh.ops.delete(bm, geom=[f for i, f in enumerate(bm.faces) if (i // 3) % 4], context="FACES")
+            bmesh.ops.delete(bm, geom=[f for i, f in enumerate(bm.faces) if (i // 3) % 4 >= hojas], context="FACES")
             bm.to_mesh(obj.data)
             bm.free()
         elif obj.name == "Terreno_Lomas":
@@ -141,6 +140,11 @@ def main():
                 bmesh.ops.delete(bm, geom=to_del, context="FACES")
             bm.to_mesh(obj.data)
             bm.free()
+
+
+def main():
+    bpy.ops.wm.open_mainfile(filepath=BLEND_PATH)
+    aligerar()
 
     # 2. Convertir materiales procedurales a PBR limpio glTF-ready (manteniendo cuadros RGBA empaquetados!)
     marble_img = make_marble_image()
