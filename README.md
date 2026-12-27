@@ -28,7 +28,7 @@ Opción alterna para comparar con la casa actual: estructura de acero y tres con
 pip install bpy==5.3.1 shapely
 python blender/casa_nueva.py       # revisa medidas y dibuja plantas y corte (assets/casa-nueva/*.svg)
 python blender/casa_nueva_3d.py    # vistas (SHOTS=aerea,esquina,jardin,terraza)
-python blender/instalacion_electrica.py  # planos eléctricos en PDF: solar, baterías y control (assets/casa-nueva/electrica)
+python blender/instalacion_electrica.py  # planos eléctricos en PDF de las dos casas; acepta nueva o actual (assets/casa-nueva/electrica y assets/propuesta)
 ```
 
 ## Estructura del repositorio
